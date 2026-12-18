@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zuri Binary | Synthetic Index Trading</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <!-- TOP GUEST BAR (shown when not signed in, like Deriv) -->
+  <div id="guestBar" class="guest-bar">
+    <div class="guest-brand">
+      <div class="mini-logo">ZB</div>
+      <span>Zuri Binary</span>
+    </div>
+    <div class="guest-actions">
+      <button id="openLoginBtn" class="ghost-btn" type="button">Log in</button>
+      <button id="openRegisterBtn" class="solid-btn" type="button">Create free demo account</button>
+    </div>
+  </div>
+
+  <!-- MAIN APP DASHBOARD -->
+  <div id="appScreen" class="app-container has-guest-bar">
+    <!-- LEFT SIDEBAR -->
+    <aside class="sidebar">
+      <div class="logo">ZB</div>
+      <nav>
+        <button class="nav-btn active" data-view="home" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>
+          <label>Home</label>
+        </button>
+        <button class="nav-btn" data-view="positions" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>
+          <label>Positions</label>
+        </button>
+        <button class="nav-btn" data-view="reports" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+          <label>Reports</label>
+        </button>
+        <button class="nav-btn" data-view="help" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 115 .5c0 1.5-2.5 2-2.5 3.5"/><circle cx="12" cy="17" r="0.6" fill="currentColor"/></svg>
+          <label>Help</label>
+        </button>
+        <button class="nav-btn" data-view="settings" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h.08a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h.08a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v.08a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+          <label>Settings</label>
+        </button>
+      </nav>
+      <button class="nav-btn logout" id="logoutBtn" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        <label id="logoutLabel">Log in</label>
+      </button>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main-wrapper">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="market-title">
+          <div class="market-icon">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
+          </div>
+          <div>
+            <h2>Synthetic Index 1</h2>
+            <small id="marketSubtitle">Rise/Fall &amp; Over/Under</small>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <div class="account-toggle">
+            <button id="demoBtn" class="active" type="button">DEMO</button>
+            <button id="realBtn" type="button">REAL</button>
+          </div>
+          <div class="balance-info">
+            <small id="accountLabel">Demo Account</small>
+            <strong id="balanceDisplay">$10000.00</strong>
+          </div>
+          <button class="deposit-btn" id="depositBtn" type="button">Deposit</button>
+        </div>
+      </header>
+
+      <!-- WORKSPACE -->
+      <div class="workspace">
+
+        <!-- HOME VIEW -->
+        <div id="view-home" class="view-panel">
+          <section class="chart-panel">
+            <div class="timeframe-bar">
+              <button class="tf active" data-tf="1m" type="button">1m</button>
+              <button class="tf" data-tf="5m" type="button">5m</button>
+              <button class="tf" data-tf="15m" type="button">15m</button>
+              <button class="tf" data-tf="1h" type="button">1h</button>
+            </div>
+            <div class="chart-wrap">
+              <canvas id="priceChart"></canvas>
+              <div class="current-price-badge" id="currentPriceBadge">1000.00</div>
+            </div>
+          </section>
+
+          <aside class="trade-panel">
+            <div class="trade-form">
+              <div class="row-header">
+                <h3 id="formTitle">Select Market &amp; Direction</h3>
+                <span class="help-link" id="tradeHelpLink">Help</span>
+              </div>
+
+              <div class="current-price-box">
+                <label>Current price</label>
+                <strong id="panelCurrentPrice">0.00</strong>
+              </div>
+
+              <!-- MARKET + DIRECTION: 2 immediate option cards -->
+              <div class="contract-grid" id="contractGrid">
+                <!-- Rise / Fall card -->
+                <div class="contract-card" data-market="RISE_FALL">
+                  <div class="contract-card-title">RISE / FALL</div>
+                  <div class="contract-card-buttons">
+                    <button class="contract-option active" data-market="RISE_FALL" data-dir="RISE" type="button">
+                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                      Rise
+                    </button>
+                    <button class="contract-option" data-market="RISE_FALL" data-dir="FALL" type="button">
+                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                      Fall
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Over / Under card -->
+                <div class="contract-card" data-market="OVER_UNDER">
+                  <div class="contract-card-title">OVER / UNDER</div>
+                  <div class="contract-card-buttons">
+                    <button class="contract-option" data-market="OVER_UNDER" data-dir="OVER" type="button">
+                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                      Over
+                    </button>
+                    <button class="contract-option" data-market="OVER_UNDER" data-dir="UNDER" type="button">
+                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                      Under
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Barrier (only visible when Over/Under selected) -->
+              <div class="input-group hidden" id="barrierGroup">
+                <label>BARRIER</label>
+                <input type="number" id="barrierInput" step="0.01" value="1000.00" />
+              </div>
+
+              <div class="trade-grid-2">
+                <div class="input-group">
+                  <label>DURATION</label>
+                  <select id="durationSelect">
+                    <option value="5">5 ticks</option>
+                    <option value="10">10 ticks</option>
+                    <option value="15">15 ticks</option>
+                  </select>
+                </div>
+
+                <div class="input-group">
+                  <label>STAKE</label>
+                  <div class="stake-stepper">
+                    <button id="stakeMinus" type="button">&minus;</button>
+                    <input type="number" id="stakeInput" value="100" min="1" step="10" />
+                    <button id="stakePlus" type="button">+</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="payout-box">
+                <span>PAYOUT</span>
+                <strong id="payoutDisplay">$197.00</strong>
+              </div>
+
+              <button class="buy-btn" id="buyBtn" type="button">
+                <span id="buyBtnLabel">Buy Rise</span>
+                <small id="buyBtnPayout">Payout $197.00</small>
+              </button>
+            </div>
+
+            <div class="open-positions">
+              <h4>OPEN POSITIONS</h4>
+              <div id="openPositionsList">
+                <p class="empty-msg">No trades yet</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- POSITIONS VIEW -->
+        <div id="view-positions" class="view-panel page-view hidden">
+          <div class="page-header">
+            <h2>Positions</h2>
+            <p>All your open and closed trades</p>
+          </div>
+          <div class="page-card">
+            <h4>OPEN POSITIONS</h4>
+            <div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div>
+          </div>
+          <div class="page-card">
+            <h4>CLOSED POSITIONS</h4>
+            <div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div>
+          </div>
+        </div>
+
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" class="view-panel page-view hidden">
+          <div class="page-header">
+            <h2>Reports</h2>
+            <p>Performance summary of your trading activity</p>
+          </div>
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span>Total Trades</span>
+              <strong id="reportTotalTrades">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Won</span>
+              <strong id="reportWon" class="up">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Lost</span>
+              <strong id="reportLost" class="down">0</strong>
+            </div>
+            <div class="stat-card">
+              <span>Total Payout Won</span>
+              <strong id="reportPayout">$0.00</strong>
+            </div>
+          </div>
+          <div class="page-card">
+            <h4>TRADE HISTORY</h4>
+            <div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div>
+          </div>
+        </div>
+
+        <!-- HELP VIEW -->
+        <div id="view-help" class="view-panel page-view hidden">
+          <div class="page-header">
+            <h2>Help Center</h2>
+            <p>Quick guide on how Zuri Binary trading works</p>
+          </div>
+          <div class="page-card help-card">
+            <h4>Rise / Fall</h4>
+            <p>Tap <strong>Rise</strong> if you expect the exit price after your selected number of ticks to be higher than or equal to the entry price. Tap <strong>Fall</strong> if you expect it to be lower.</p>
+          </div>
+          <div class="page-card help-card">
+            <h4>Over / Under</h4>
+            <p>Set a <strong>Barrier</strong> price. Tap <strong>Over</strong> if you expect the exit price to finish above the barrier, or <strong>Under</strong> if you expect it to finish below the barrier.</p>
+          </div>
+          <div class="page-card help-card">
+            <h4>Payout &amp; Duration</h4>
+            <p>Each trade runs for the selected number of ticks (1 tick = 1 second). A winning trade pays your stake plus the fixed 97% profit shown in the Payout box.</p>
+          </div>
+          <div class="page-card help-card">
+            <h4>Demo &amp; Real Accounts</h4>
+            <p>Use the <strong>DEMO</strong> / <strong>REAL</strong> toggle in the top bar to switch accounts. Demo funds are free; Real balance increases when you complete a deposit.</p>
+          </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="view-panel page-view hidden">
+          <div class="page-header">
+            <h2>Settings</h2>
+            <p>Manage your account preferences</p>
+          </div>
+          <div class="page-card settings-card">
+            <div class="settings-row">
+              <div>
+                <strong>Account Email</strong>
+                <small id="settingsEmail">Not signed in</small>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>Default Account</strong>
+                <small>Choose which account opens first</small>
+              </div>
+              <select id="defaultAccountSelect">
+                <option value="DEMO">Demo</option>
+                <option value="REAL">Real</option>
+              </select>
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>Default Stake</strong>
+                <small>Used when you open the dashboard</small>
+              </div>
+              <input type="number" id="defaultStakeInput" min="1" step="10" value="100" />
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>Show Payout Confirmation</strong>
+                <small>Confirm before placing a trade</small>
+              </div>
+              <input type="checkbox" id="confirmTradeToggle" />
+            </div>
+            <div class="settings-actions">
+              <button id="saveSettingsBtn" class="buy-btn" type="button">Save Settings</button>
+              <button id="resetDemoBalanceBtn" class="ghost-dark-btn" type="button">Reset Demo Balance</button>
+            </div>
+            <p id="settingsStatus" class="settings-status"></p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- PROFESSIONAL AUTH MODAL -->
+  <div class="modal hidden" id="authModal">
+    <div class="modal-content auth-modal-content">
+      <button class="modal-close" id="closeAuthModal" aria-label="Close" type="button">&times;</button>
+      <div class="auth-logo">ZB</div>
+      <h2 id="authTitle">Welcome to Zuri Binary</h2>
+      <p class="auth-subtitle" id="authSubtitle">Sign in to access your account and real balance</p>
+
+      <div class="auth-field">
+        <label>Email Address</label>
+        <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" />
+      </div>
+
+      <div class="auth-field">
+        <label>Password</label>
+        <input type="password" id="authPassword" placeholder="Minimum 6 characters" autocomplete="current-password" />
+      </div>
+
+      <p id="authError" class="auth-error hidden"></p>
+
+      <button id="authSubmitBtn" class="buy-btn auth-submit" type="button">Sign In</button>
+
+      <p class="auth-switch">
+        <span id="authSwitchText">Don't have an account?</span>
+        <button id="authSwitchBtn" class="link-btn" type="button">Create one</button>
+      </p>
+    </div>
+  </div>
+
+  <!-- DEPOSIT MODAL -->
+  <div class="modal hidden" id="depositModal">
+    <div class="modal-content">
+      <button class="modal-close" id="closeDepositModal" aria-label="Close" type="button">&times;</button>
+      <h3>Deposit Funds (REAL Account)</h3>
+      <p class="modal-note">Enter an amount to initiate a deposit. Minimum $10.</p>
+      <label>Amount (USD)</label>
+      <input type="number" id="depositAmount" value="50" min="10" />
+      <p id="depositStatusMsg" class="modal-note"></p>
+      <div class="modal-actions">
+        <button id="cancelDeposit" type="button">Cancel</button>
+        <button id="confirmDeposit" class="buy-btn" type="button">Proceed to Pay</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/deposit.js"></script>
+</body>
+</html>
