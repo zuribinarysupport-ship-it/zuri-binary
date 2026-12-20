@@ -130,25 +130,12 @@
             <div class="chart-wrap">
               <canvas id="priceChart"></canvas>
               <div class="current-price-badge" id="currentPriceBadge">1000.00</div>
-              <div class="chart-bottom-pill">30m</div>
             </div>
           </section>
 
           <!-- DERIV-STYLE TRADE SHEET -->
           <aside class="trade-panel">
-            <!-- Rise / Fall pill OR Over / Under pill -->
-            <div class="deriv-toggle" id="derivDirectionToggle">
-              <button class="dt-pill active" data-dir="RISE" type="button">Rise</button>
-              <button class="dt-pill" data-dir="FALL" type="button">Fall</button>
-            </div>
-
-            <!-- Over/Under version of the toggle -->
-            <div class="deriv-toggle hidden" id="derivOverUnderToggle">
-              <button class="dt-pill active" data-ou="OVER" type="button">Over</button>
-              <button class="dt-pill" data-ou="UNDER" type="button">Under</button>
-            </div>
-
-            <!-- DIGIT BARRIER (Over/Under) -->
+            <!-- DIGIT BARRIER (Over/Under only) -->
             <div class="digit-barrier-wrap hidden" id="digitBarrierGroup">
               <div class="digit-selector" id="digitSelector">
                 <button class="digit-btn" data-digit="0" type="button">0</button>
@@ -165,7 +152,7 @@
               <small id="barrierHint" class="barrier-hint">Select digit 0 - 9</small>
             </div>
 
-            <!-- COMPACT DIGIT STATS (only Over/Under) -->
+            <!-- COMPACT DIGIT STATS (Over/Under) -->
             <div class="digit-stats hidden" id="digitStatsPanel">
               <div class="digit-stats-header">
                 <span>Last digit stats</span>
@@ -178,7 +165,7 @@
               </div>
             </div>
 
-            <!-- 3 DERIV-STYLE BOXES -->
+            <!-- 3 COMPACT BOXES -->
             <div class="deriv-input-row">
               <div class="deriv-box">
                 <label>Duration</label>
@@ -197,24 +184,47 @@
               </div>
 
               <div class="deriv-box">
-                <label>Allow equals</label>
+                <label>Current price</label>
                 <div class="deriv-box-value center">
-                  <span class="allow-equals">-</span>
+                  <strong id="panelCurrentPrice">0.00</strong>
                 </div>
               </div>
             </div>
 
-            <!-- CURRENT PRICE -->
-            <div class="current-price-row">
-              <span>Current price</span>
-              <strong id="panelCurrentPrice">0.00</strong>
+            <!-- TWO TRADE BUTTONS SIDE BY SIDE -->
+            <div class="trade-btn-row" id="riseFallButtons">
+              <button class="trade-side-btn up" id="buyRiseBtn" type="button">
+                <span class="tsb-title">
+                  <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                  Buy Rise
+                </span>
+                <small id="buyRisePayout">Payout $197.00</small>
+              </button>
+              <button class="trade-side-btn down" id="buyFallBtn" type="button">
+                <span class="tsb-title">
+                  <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                  Buy Fall
+                </span>
+                <small id="buyFallPayout">Payout $197.00</small>
+              </button>
             </div>
 
-            <!-- BIG BUY BUTTON -->
-            <button class="deriv-buy-btn" id="buyBtn" type="button">
-              <span id="buyBtnLabel">Buy Rise</span>
-              <small id="buyBtnPayout">Payout $197.00</small>
-            </button>
+            <div class="trade-btn-row hidden" id="overUnderButtons">
+              <button class="trade-side-btn up" id="buyOverBtn" type="button">
+                <span class="tsb-title">
+                  <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                  <span id="buyOverLabel">Buy Over 4</span>
+                </span>
+                <small id="buyOverPayout">Payout $0.00</small>
+              </button>
+              <button class="trade-side-btn down" id="buyUnderBtn" type="button">
+                <span class="tsb-title">
+                  <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                  <span id="buyUnderLabel">Buy Under 4</span>
+                </span>
+                <small id="buyUnderPayout">Payout $0.00</small>
+              </button>
+            </div>
 
             <div class="open-positions">
               <h4>OPEN POSITIONS</h4>
@@ -245,9 +255,9 @@
         <!-- HELP -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
-          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Choose <strong>Rise</strong> or <strong>Fall</strong>, select 1–100 ticks and stake.</p></div>
-          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9 and choose Over or Under. Payout varies per barrier.</p></div>
-          <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit from $3 to $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw from Real balance, min $3.</p></div>
+          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Buy Fall</strong>, choose ticks 1–100 and stake.</p></div>
+          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9, then tap <strong>Buy Over</strong> or <strong>Buy Under</strong>. Payout varies by barrier.</p></div>
+          <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3 from Real balance.</p></div>
         </div>
 
         <!-- SETTINGS -->
