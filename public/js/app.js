@@ -705,4 +705,112 @@
       el.drawerLoginBtn.addEventListener('click', () => { closeDrawer(); openAuthModal('login'); });
     }
     if (el.drawerRegisterBtn) {
-      el.drawerRegisterBtn.addEventListener('click', () => { closeDrawer(); openAuthModal('register
+      el.drawerRegisterBtn.addEventListener('click', () => { closeDrawer(); openAuthModal('register'); });
+    }
+    if (el.drawerDepositBtn) {
+      el.drawerDepositBtn.addEventListener('click', () => {
+        closeDrawer();
+        if (state.isGuest) { openAuthModal('login'); return; }
+        el.depositModal.classList.remove('hidden');
+      });
+    }
+    if (el.drawerWithdrawBtn) {
+      el.drawerWithdrawBtn.addEventListener('click', () => {
+        closeDrawer();
+        if (state.isGuest) { openAuthModal('login'); return; }
+        el.withdrawModal.classList.remove('hidden');
+      });
+    }
+    if (el.drawerLogoutBtn) {
+      el.drawerLogoutBtn.addEventListener('click', () => {
+        closeDrawer();
+        if (state.isGuest) openAuthModal('login');
+        else onLoggedOut();
+      });
+    }
+    document.querySelectorAll('[data-drawer-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.drawerView;
+        closeDrawer();
+        switchView(v);
+      });
+    });
+
+    el.digitSelector.querySelectorAll('.digit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.barrierDigit = parseInt(btn.dataset.digit, 10);
+        renderDigitSelector(); updateBarrierHint(); renderPayouts();
+      });
+    });
+
+    el.durationInput.addEventListener('input', () => {
+      let v = parseInt(el.durationInput.value, 10);
+      if (isNaN(v)) v = 1;
+      if (v < 1) v = 1;
+      if (v > 100) v = 100;
+      state.durationTicks = v;
+      el.durationInput.value = v;
+    });
+
+    el.stakeInput.addEventListener('input', () => {
+      state.stake = parseFloat(el.stakeInput.value) || 0;
+      renderPayouts();
+    });
+
+    el.buyRiseBtn.addEventListener('click', () => placeTrade('RISE'));
+    el.buyFallBtn.addEventListener('click', () => placeTrade('FALL'));
+    el.buyOverBtn.addEventListener('click', () => placeTrade('OVER'));
+    el.buyUnderBtn.addEventListener('click', () => placeTrade('UNDER'));
+
+    document.querySelectorAll('.tf').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tf').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.timeframe = btn.dataset.tf;
+        drawChart();
+      });
+    });
+
+    document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+
+    el.saveSettingsBtn.addEventListener('click', saveSettings);
+    el.resetDemoBalanceBtn.addEventListener('click', resetDemoBalance);
+
+    el.logoutBtn.addEventListener('click', () => { if (state.isGuest) openAuthModal('login'); else onLoggedOut(); });
+
+    window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { resizeCanvas(); drawChart(); }, 200));
+  }
+
+  async function init() {
+    bindEvents();
+    renderBalance();
+    renderMarketUI();
+    resizeCanvas();
+    el.stakeInput.value = state.stake;
+    if (el.durationInput) el.durationInput.value = state.durationTicks;
+
+    ZuriAPI.onWSEvent(handleWSEvent);
+
+    if (state.token) {
+      try {
+        const user = await ZuriAPI.me();
+        state.user = user; state.isGuest = false;
+        setBalance('DEMO', user.demo_balance); setBalance('REAL', user.real_balance);
+        await onLoggedIn();
+        return;
+      } catch { ZuriAPI.setToken(null); state.token = null; }
+    }
+
+    state.isGuest = true;
+    if (el.guestBar) el.guestBar.classList.remove('hidden');
+    el.logoutLabel.textContent = 'Log in';
+    renderSettingsView();
+    switchView('home');
+    startGuestFeed(true);
+    syncDrawer();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
