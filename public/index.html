@@ -2,33 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zuri Binary | Synthetic Index Trading Platform - Rise/Fall &amp; Over/Under</title>
-  <meta name="description" content="Zuri Binary is a modern synthetic index trading simulator. Trade Rise/Fall and Digit Over/Under markets with live candlestick charts, real-time digit statistics, demo and real accounts." />
-  <meta name="keywords" content="zuri binary, synthetic index, rise fall trading, over under trading, digit trading, binary options simulator, Kenya trading" />
-  <meta name="author" content="Zuri Binary" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Zuri Binary | Synthetic Index Trading - Rise/Fall &amp; Over/Under</title>
+  <meta name="description" content="Zuri Binary is a modern synthetic index trading platform. Trade Rise/Fall and Digit Over/Under with live candlestick charts, demo and real M-Pesa accounts." />
+  <meta name="keywords" content="zuri binary, synthetic index, rise fall, over under, digit trading, Kenya trading" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://zuri-binary.onrender.com/" />
   <meta property="og:title" content="Zuri Binary | Synthetic Index Trading" />
   <meta property="og:description" content="Trade Rise/Fall and Digit Over/Under with live charts and M-Pesa deposits." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://zuri-binary.onrender.com/" />
-  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="/css/style.css" />
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@type": "WebApplication",
-    "name": "Zuri Binary",
-    "url": "https://zuri-binary.onrender.com/",
-    "applicationCategory": "FinanceApplication",
-    "operatingSystem": "Any",
-    "description": "Synthetic index trading simulator with Rise/Fall and Digit Over/Under markets."
-  }
-  </script>
 </head>
 <body>
-  <!-- TOP GUEST BAR -->
+  <!-- GUEST BAR -->
   <div id="guestBar" class="guest-bar">
     <div class="guest-brand">
       <div class="mini-logo">ZB</div>
@@ -36,12 +23,13 @@
     </div>
     <div class="guest-actions">
       <button id="openLoginBtn" class="ghost-btn" type="button">Log in</button>
-      <button id="openRegisterBtn" class="solid-btn" type="button">Create free demo account</button>
+      <button id="openRegisterBtn" class="solid-btn" type="button">Create demo account</button>
     </div>
   </div>
 
-  <!-- MAIN APP -->
+  <!-- APP -->
   <div id="appScreen" class="app-container has-guest-bar">
+    <!-- DESKTOP SIDEBAR -->
     <aside class="sidebar">
       <div class="logo">ZB</div>
       <nav>
@@ -72,40 +60,25 @@
       </button>
     </aside>
 
+    <!-- MAIN -->
     <div class="main-wrapper">
+      <!-- DERIV-STYLE TOPBAR -->
       <header class="topbar">
-        <div class="market-switcher-wrap">
-          <button id="marketSwitcherBtn" class="market-switcher" type="button">
-            <div class="market-icon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
-            </div>
-            <div class="market-switcher-text">
-              <strong id="activeMarketName">Rise/Fall</strong>
-              <small>Synthetic Index 1</small>
-            </div>
-            <svg class="switcher-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-          </button>
-
-          <div id="marketDropdown" class="market-dropdown hidden">
-            <button class="market-option active" data-market="RISE_FALL" type="button">
-              <strong>Rise/Fall</strong>
-              <small>Predict if price goes up or down</small>
+        <div class="brand-block">
+          <div class="brand-logo">ZB</div>
+          <div class="brand-account">
+            <button id="accountSwitcherBtn" class="account-title" type="button">
+              <span id="accountLabel">Demo account</span>
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
-            <button class="market-option" data-market="OVER_UNDER" type="button">
-              <strong>Over/Under</strong>
-              <small>Predict if last digit is over or under barrier</small>
-            </button>
+            <strong id="balanceDisplay" class="account-balance">10,000.00 USD</strong>
           </div>
         </div>
 
-        <div class="topbar-right">
+        <div class="topbar-actions">
           <div class="account-toggle">
             <button id="demoBtn" class="active" type="button">DEMO</button>
             <button id="realBtn" type="button">REAL</button>
-          </div>
-          <div class="balance-info">
-            <small id="accountLabel">Demo Account</small>
-            <strong id="balanceDisplay">$10000.00</strong>
           </div>
           <button class="withdraw-btn" id="withdrawBtn" type="button">Withdraw</button>
           <button class="deposit-btn" id="depositBtn" type="button">Deposit</button>
@@ -113,103 +86,135 @@
       </header>
 
       <div class="workspace">
-        <!-- HOME VIEW -->
+        <!-- HOME / TRADE VIEW -->
         <div id="view-home" class="view-panel">
           <section class="chart-panel">
+            <!-- DERIV-STYLE MARKET ROW -->
+            <div class="market-row">
+              <button class="quick-plus-btn" id="quickPlusBtn" type="button" aria-label="Markets">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+
+              <div class="market-switcher-wrap">
+                <button id="marketSwitcherBtn" class="market-switcher" type="button">
+                  <div class="market-icon">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l4-4 3 3 5-5 3 3 3-3"/></svg>
+                  </div>
+                  <div class="market-switcher-text">
+                    <strong>Synthetic Index 1</strong>
+                    <small id="activeMarketName">Rise/Fall</small>
+                  </div>
+                  <svg class="switcher-arrow" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+
+                <div id="marketDropdown" class="market-dropdown hidden">
+                  <button class="market-option active" data-market="RISE_FALL" type="button">
+                    <strong>Rise/Fall</strong>
+                    <small>Predict if price goes up or down</small>
+                  </button>
+                  <button class="market-option" data-market="OVER_UNDER" type="button">
+                    <strong>Over/Under</strong>
+                    <small>Predict if last digit is over or under barrier</small>
+                  </button>
+                </div>
+              </div>
+            </div>
+
             <div class="timeframe-bar">
               <button class="tf active" data-tf="1m" type="button">1m</button>
               <button class="tf" data-tf="5m" type="button">5m</button>
               <button class="tf" data-tf="15m" type="button">15m</button>
               <button class="tf" data-tf="1h" type="button">1h</button>
             </div>
+
             <div class="chart-wrap">
               <canvas id="priceChart"></canvas>
               <div class="current-price-badge" id="currentPriceBadge">1000.00</div>
+              <div class="chart-bottom-pill">30m</div>
             </div>
           </section>
 
+          <!-- DERIV-STYLE TRADE SHEET -->
           <aside class="trade-panel">
-            <div class="trade-form">
-              <!-- Simple mobile market toggle -->
-              <div class="mobile-market-toggle" id="mobileMarketToggle">
-                <button class="mmt-btn active" data-market="RISE_FALL" type="button">Rise / Fall</button>
-                <button class="mmt-btn" data-market="OVER_UNDER" type="button">Over / Under</button>
+            <!-- Rise / Fall pill OR Over / Under pill -->
+            <div class="deriv-toggle" id="derivDirectionToggle">
+              <button class="dt-pill active" data-dir="RISE" type="button">Rise</button>
+              <button class="dt-pill" data-dir="FALL" type="button">Fall</button>
+            </div>
+
+            <!-- Over/Under version of the toggle -->
+            <div class="deriv-toggle hidden" id="derivOverUnderToggle">
+              <button class="dt-pill active" data-ou="OVER" type="button">Over</button>
+              <button class="dt-pill" data-ou="UNDER" type="button">Under</button>
+            </div>
+
+            <!-- DIGIT BARRIER (Over/Under) -->
+            <div class="digit-barrier-wrap hidden" id="digitBarrierGroup">
+              <div class="digit-selector" id="digitSelector">
+                <button class="digit-btn" data-digit="0" type="button">0</button>
+                <button class="digit-btn" data-digit="1" type="button">1</button>
+                <button class="digit-btn" data-digit="2" type="button">2</button>
+                <button class="digit-btn" data-digit="3" type="button">3</button>
+                <button class="digit-btn" data-digit="4" type="button">4</button>
+                <button class="digit-btn" data-digit="5" type="button">5</button>
+                <button class="digit-btn" data-digit="6" type="button">6</button>
+                <button class="digit-btn" data-digit="7" type="button">7</button>
+                <button class="digit-btn" data-digit="8" type="button">8</button>
+                <button class="digit-btn" data-digit="9" type="button">9</button>
               </div>
+              <small id="barrierHint" class="barrier-hint">Select digit 0 - 9</small>
+            </div>
 
-              <div class="current-price-box">
-                <label>Current price</label>
-                <strong id="panelCurrentPrice">0.00</strong>
+            <!-- COMPACT DIGIT STATS (only Over/Under) -->
+            <div class="digit-stats hidden" id="digitStatsPanel">
+              <div class="digit-stats-header">
+                <span>Last digit stats</span>
+                <span class="current-digit-pill">Now: <strong id="currentDigitValue">-</strong></span>
               </div>
-
-              <!-- DIGIT STATS (Over/Under only) -->
-              <div class="digit-stats hidden" id="digitStatsPanel">
-                <div class="digit-stats-header">
-                  <span>LAST DIGIT STATS (100 ticks)</span>
-                  <span class="current-digit-pill">Current: <strong id="currentDigitValue">-</strong></span>
-                </div>
-                <div class="digit-bars" id="digitBars"></div>
-                <div class="digit-extremes">
-                  <span class="ext-most">Most: <strong id="mostDigitText">-</strong></span>
-                  <span class="ext-least">Least: <strong id="leastDigitText">-</strong></span>
-                </div>
-              </div>
-
-              <!-- DIGIT BARRIER -->
-              <div class="input-group hidden" id="digitBarrierGroup">
-                <label>DIGIT BARRIER (0 - 9)</label>
-                <div class="digit-selector" id="digitSelector">
-                  <button class="digit-btn" data-digit="0" type="button">0</button>
-                  <button class="digit-btn" data-digit="1" type="button">1</button>
-                  <button class="digit-btn" data-digit="2" type="button">2</button>
-                  <button class="digit-btn" data-digit="3" type="button">3</button>
-                  <button class="digit-btn" data-digit="4" type="button">4</button>
-                  <button class="digit-btn" data-digit="5" type="button">5</button>
-                  <button class="digit-btn" data-digit="6" type="button">6</button>
-                  <button class="digit-btn" data-digit="7" type="button">7</button>
-                  <button class="digit-btn" data-digit="8" type="button">8</button>
-                  <button class="digit-btn" data-digit="9" type="button">9</button>
-                </div>
-                <small id="barrierHint" class="barrier-hint">Select digit 0 - 9</small>
-              </div>
-
-              <div class="trade-grid-2">
-                <div class="input-group">
-                  <label>TICKS (1 - 100)</label>
-                  <input type="number" id="durationInput" value="5" min="1" max="100" step="1" />
-                </div>
-
-                <div class="input-group">
-                  <label>STAKE (USD)</label>
-                  <div class="stake-stepper">
-                    <button id="stakeMinus" type="button">&minus;</button>
-                    <input type="number" id="stakeInput" value="100" min="1" step="10" />
-                    <button id="stakePlus" type="button">+</button>
-                  </div>
-                </div>
-              </div>
-
-              <div id="riseFallBuyRow" class="buy-pair">
-                <button class="buy-option buy-up" id="buyRiseBtn" type="button">
-                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg> Buy Rise</span>
-                  <small id="buyRisePayout">Payout $197.00</small>
-                </button>
-                <button class="buy-option buy-down" id="buyFallBtn" type="button">
-                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg> Buy Fall</span>
-                  <small id="buyFallPayout">Payout $197.00</small>
-                </button>
-              </div>
-
-              <div id="overUnderBuyRow" class="buy-pair hidden">
-                <button class="buy-option buy-up" id="buyOverBtn" type="button">
-                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg> <span id="buyOverLabel">Buy Over 4</span></span>
-                  <small id="buyOverPayout">Payout $0.00</small>
-                </button>
-                <button class="buy-option buy-down" id="buyUnderBtn" type="button">
-                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg> <span id="buyUnderLabel">Buy Under 4</span></span>
-                  <small id="buyUnderPayout">Payout $0.00</small>
-                </button>
+              <div class="digit-bars" id="digitBars"></div>
+              <div class="digit-extremes">
+                <span class="ext-most">Most: <strong id="mostDigitText">-</strong></span>
+                <span class="ext-least">Least: <strong id="leastDigitText">-</strong></span>
               </div>
             </div>
+
+            <!-- 3 DERIV-STYLE BOXES -->
+            <div class="deriv-input-row">
+              <div class="deriv-box">
+                <label>Duration</label>
+                <div class="deriv-box-value">
+                  <input type="number" id="durationInput" value="5" min="1" max="100" step="1" />
+                  <span>ticks</span>
+                </div>
+              </div>
+
+              <div class="deriv-box">
+                <label>Stake (USD)</label>
+                <div class="deriv-box-value">
+                  <span>$</span>
+                  <input type="number" id="stakeInput" value="100" min="1" step="10" />
+                </div>
+              </div>
+
+              <div class="deriv-box">
+                <label>Allow equals</label>
+                <div class="deriv-box-value center">
+                  <span class="allow-equals">-</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- CURRENT PRICE -->
+            <div class="current-price-row">
+              <span>Current price</span>
+              <strong id="panelCurrentPrice">0.00</strong>
+            </div>
+
+            <!-- BIG BUY BUTTON -->
+            <button class="deriv-buy-btn" id="buyBtn" type="button">
+              <span id="buyBtnLabel">Buy Rise</span>
+              <small id="buyBtnPayout">Payout $197.00</small>
+            </button>
 
             <div class="open-positions">
               <h4>OPEN POSITIONS</h4>
@@ -240,10 +245,9 @@
         <!-- HELP -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
-          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Choose <strong>Buy Rise</strong> or <strong>Buy Fall</strong> and pick any number of ticks from 1 to 100.</p></div>
-          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9. Over wins if last digit &gt; barrier. Under wins if last digit &lt; barrier. Payouts differ per barrier.</p></div>
-          <div class="page-card help-card"><h4>Deposits</h4><p>Deposit from $3 to $1000 USD via M-Pesa. Rate: 1 USD = 127 KES.</p></div>
-          <div class="page-card help-card"><h4>Withdrawals</h4><p>Request withdrawal from your REAL balance to M-Pesa. Minimum $3. Requests are processed manually.</p></div>
+          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Choose <strong>Rise</strong> or <strong>Fall</strong>, select 1–100 ticks and stake.</p></div>
+          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9 and choose Over or Under. Payout varies per barrier.</p></div>
+          <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit from $3 to $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw from Real balance, min $3.</p></div>
         </div>
 
         <!-- SETTINGS -->
@@ -252,18 +256,8 @@
           <div class="page-card settings-card">
             <div class="settings-row"><div><strong>Account Email</strong><small id="settingsEmail">Not signed in</small></div></div>
             <div class="settings-row"><div><strong>Phone Number</strong><small id="settingsPhone">-</small></div></div>
-            <div class="settings-row">
-              <div><strong>Default Account</strong><small>Choose which account opens first</small></div>
-              <select id="defaultAccountSelect"><option value="DEMO">Demo</option><option value="REAL">Real</option></select>
-            </div>
-            <div class="settings-row">
-              <div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div>
-              <input type="number" id="defaultStakeInput" min="1" step="10" value="100" />
-            </div>
-            <div class="settings-row">
-              <div><strong>Show Payout Confirmation</strong><small>Confirm before placing a trade</small></div>
-              <input type="checkbox" id="confirmTradeToggle" />
-            </div>
+            <div class="settings-row"><div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div><input type="number" id="defaultStakeInput" min="1" step="10" value="100" /></div>
+            <div class="settings-row"><div><strong>Show confirmation</strong><small>Confirm before placing a trade</small></div><input type="checkbox" id="confirmTradeToggle" /></div>
             <div class="settings-actions">
               <button id="saveSettingsBtn" class="buy-btn" type="button">Save Settings</button>
               <button id="resetDemoBalanceBtn" class="ghost-dark-btn" type="button">Reset Demo Balance</button>
@@ -303,7 +297,6 @@
 
       <p id="authError" class="auth-error hidden"></p>
       <button id="authSubmitBtn" class="buy-btn auth-submit" type="button">Sign In</button>
-
       <p class="auth-switch">
         <span id="authSwitchText">Don't have an account?</span>
         <button id="authSwitchBtn" class="link-btn" type="button">Create one</button>
@@ -330,12 +323,12 @@
     </div>
   </div>
 
-  <!-- WITHDRAWAL MODAL -->
+  <!-- WITHDRAW MODAL -->
   <div class="modal hidden" id="withdrawModal">
     <div class="modal-content">
       <button class="modal-close" id="closeWithdrawModal" aria-label="Close" type="button">&times;</button>
       <h3>Withdraw to M-Pesa</h3>
-      <p class="modal-note">Minimum withdrawal is $3. Requests are processed manually.</p>
+      <p class="modal-note">Minimum withdrawal is $3.</p>
       <label>Amount (USD)</label>
       <input type="number" id="withdrawAmount" value="5" min="3" step="1" />
       <label>M-Pesa Phone Number</label>
