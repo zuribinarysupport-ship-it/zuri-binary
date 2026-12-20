@@ -29,9 +29,7 @@
     </div>
   </div>
 
-  <!-- APP -->
   <div id="appScreen" class="app-container has-guest-bar">
-    <!-- DESKTOP SIDEBAR -->
     <aside class="sidebar">
       <div class="logo">ZB</div>
       <nav>
@@ -62,7 +60,6 @@
       </button>
     </aside>
 
-    <!-- MAIN -->
     <div class="main-wrapper">
       <header class="topbar">
         <div class="brand-block">
@@ -88,6 +85,12 @@
           </button>
         </div>
       </header>
+
+      <!-- MOBILE MARKET TABS (shown right under topbar on phone) -->
+      <div class="mobile-market-tabs" id="mobileMarketToggle">
+        <button class="mmt-btn active" data-market="RISE_FALL" type="button">Rise / Fall</button>
+        <button class="mmt-btn" data-market="OVER_UNDER" type="button">Over / Under</button>
+      </div>
 
       <div class="workspace">
         <div id="view-home" class="view-panel">
@@ -137,12 +140,6 @@
           </section>
 
           <aside class="trade-panel">
-            <!-- Mobile market toggle -->
-            <div class="mobile-market-toggle" id="mobileMarketToggle">
-              <button class="mmt-btn active" data-market="RISE_FALL" type="button">Rise / Fall</button>
-              <button class="mmt-btn" data-market="OVER_UNDER" type="button">Over / Under</button>
-            </div>
-
             <div class="digit-barrier-wrap hidden" id="digitBarrierGroup">
               <div class="digit-selector" id="digitSelector">
                 <button class="digit-btn" data-digit="0" type="button">0</button>
@@ -246,23 +243,14 @@
 
         <div id="view-reports" class="view-panel page-view hidden">
           <div class="page-header"><h2>Reports</h2><p>Performance summary, trade history, and transactions</p></div>
-
           <div class="stats-grid">
             <div class="stat-card"><span>Total Trades</span><strong id="reportTotalTrades">0</strong></div>
             <div class="stat-card"><span>Won</span><strong id="reportWon" class="up">0</strong></div>
             <div class="stat-card"><span>Lost</span><strong id="reportLost" class="down">0</strong></div>
             <div class="stat-card"><span>Total Payout Won</span><strong id="reportPayout">$0.00</strong></div>
           </div>
-
-          <div class="page-card">
-            <h4>TRADE HISTORY (LAST 100)</h4>
-            <div id="tradeHistoryTable"><p class="empty-msg">No history yet</p></div>
-          </div>
-
-          <div class="page-card">
-            <h4>TRANSACTIONS (DEPOSITS / WITHDRAWALS / REFERRALS)</h4>
-            <div id="transactionsTable"><p class="empty-msg">No transactions yet</p></div>
-          </div>
+          <div class="page-card"><h4>TRADE HISTORY (LAST 100)</h4><div id="tradeHistoryTable"><p class="empty-msg">No history yet</p></div></div>
+          <div class="page-card"><h4>TRANSACTIONS (DEPOSITS / WITHDRAWALS / REFERRALS)</h4><div id="transactionsTable"><p class="empty-msg">No transactions yet</p></div></div>
         </div>
 
         <div id="view-help" class="view-panel page-view hidden">
@@ -275,7 +263,6 @@
           </div>
         </div>
 
-        <!-- SETTINGS VIEW with TOGGLE SWITCHES -->
         <div id="view-settings" class="view-panel page-view hidden">
           <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
 
