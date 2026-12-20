@@ -681,4 +681,294 @@
       state.currentDigit = null;
       state.digitStats = Array(10).fill(0);
     }
-    if (startGuestFeed._timer) clearInterval(startGuest
+    if (startGuestFeed._timer) clearInterval(startGuestFeed._timer);
+
+    if (state.history.length === 0) {
+      for (let i = 0; i < 100; i++) {
+        guestTick++;
+        guestPrice = Math.max(999, Math.min(1001, +(guestPrice + (Math.random() - 0.5) * 0.45).toFixed(2)));
+        const digit = Math.abs(Math.round(guestPrice * 100)) % 10;
+        state.history.push({ price: guestPrice, time: Date.now() - (100 - i) * 1000, tick: guestTick, digit });
+      }
+    }
+
+    state.tickCount = guestTick;
+    const lastG = state.history[state.history.length - 1];
+    if (lastG) {
+      state.currentDigit = lastG.digit;
+      el.panelCurrentPrice.textContent = guestPrice.toFixed(2);
+    }
+    state.digitStats = computeDigitStats();
+
+    resizeCanvas();
+    drawChart();
+    if (state.market === 'OVER_UNDER') renderDigitStats();
+
+    startGuestFeed._timer = setInterval(() => {
+      if (!state.isGuest) return;
+      guestTick++;
+      guestPrice = Math.max(999, Math.min(1001, +(guestPrice + (Math.random() - 0.5) * 0.45).toFixed(2)));
+      const digit = Math.abs(Math.round(guestPrice * 100)) % 10;
+      const tick = { price: guestPrice, time: Date.now(), tick: guestTick, digit };
+      state.tickCount = guestTick;
+      state.currentDigit = digit;
+      state.history.push(tick);
+      if (state.history.length > 3600) state.history.shift();
+      state.digitStats = computeDigitStats();
+
+      el.panelCurrentPrice.textContent = guestPrice.toFixed(2);
+      drawChart();
+      if (state.market === 'OVER_UNDER') renderDigitStats();
+    }, 1000);
+  }
+
+  function stopGuestFeed() {
+    if (startGuestFeed._timer) {
+      clearInterval(startGuestFeed._timer);
+      startGuestFeed._timer = null;
+    }
+  }
+
+  // ---------- WebSocket Events ----------
+  function handleWSEvent(msg) {
+    if (msg.type === 'tick') {
+      const tick = msg.data || {
+        price: msg.price,
+        tick: msg.tick,
+        digit: msg.digit,
+        time: msg.time || Date.now(),
+      };
+      state.tickCount = tick.tick;
+      if (typeof tick.digit === 'number') state.currentDigit = tick.digit;
+      state.history.push(tick);
+      if (state.history.length > 3600) state.history.shift();
+
+      if (msg.stats && Array.isArray(msg.stats) && msg.stats.length === 10) {
+        state.digitStats = msg.stats;
+      } else {
+        state.digitStats = computeDigitStats();
+      }
+
+      el.panelCurrentPrice.textContent = Number(tick.price).toFixed(2);
+      drawChart();
+      renderOpenPositions();
+      if (state.activeView === 'positions') renderPositionsView();
+      if (state.market === 'OVER_UNDER') renderDigitStats();
+    } else if (msg.type === 'history') {
+      state.history = msg.data || [];
+      if (state.history.length) {
+        const last = state.history[state.history.length - 1];
+        state.tickCount = last.tick;
+        if (typeof last.digit === 'number') state.currentDigit = last.digit;
+        el.panelCurrentPrice.textContent = Number(last.price).toFixed(2);
+      }
+      if (msg.stats && Array.isArray(msg.stats) && msg.stats.length === 10) {
+        state.digitStats = msg.stats;
+      } else {
+        state.digitStats = computeDigitStats();
+      }
+      drawChart();
+      if (state.market === 'OVER_UNDER') renderDigitStats();
+    } else if (msg.type === 'settlement') {
+      if (msg.status === 'WON') {
+        ZuriAPI.me().then((u) => {
+          setBalance('DEMO', u.demo_balance);
+          setBalance('REAL', u.real_balance);
+          renderBalance();
+        }).catch(() => {});
+      }
+      ZuriAPI.getOpenTrades().then((open) => {
+        state.openTrades = open || [];
+        renderOpenPositions();
+        if (state.activeView === 'positions') renderPositionsView();
+      }).catch(() => {});
+      refreshClosedTrades();
+    } else if (msg.type === 'deposit_completed') {
+      state.balances.REAL = +(state.balances.REAL + Number(msg.amount)).toFixed(2);
+      renderBalance();
+      if (window.ZuriDeposit && typeof window.ZuriDeposit.onDepositCompleted === 'function') {
+        window.ZuriDeposit.onDepositCompleted(msg);
+      }
+    }
+  }
+
+  // ---------- Place Trade ----------
+  async function placeTrade(direction) {
+    if (state.isGuest) { openAuthModal('register'); return; }
+    if (state.placingTrade) return;
+    if (state.stake < 1) { alert('Minimum stake is $1'); return; }
+    if (state.stake > currentBalance()) {
+      alert('Insufficient balance on ' + state.accountType + ' account');
+      return;
+    }
+    if (state.market === 'OVER_UNDER') {
+      if (direction === 'OVER' && state.barrierDigit >= 9) { alert('Over 9 can never win'); return; }
+      if (direction === 'UNDER' && state.barrierDigit <= 0) { alert('Under 0 can never win'); return; }
+    }
+    if (state.confirmBeforeTrade) {
+      const label = state.market === 'OVER_UNDER' ? `${direction} ${state.barrierDigit}` : direction;
+      if (!confirm(`Confirm ${label} trade with stake ${fmtMoney(state.stake)}?`)) return;
+    }
+
+    state.placingTrade = true;
+    renderPayouts();
+
+    try {
+      const res = await ZuriAPI.placeTrade({
+        account_type: state.accountType,
+        market: state.market,
+        direction,
+        stake: state.stake,
+        duration_ticks: state.durationTicks,
+        barrier: state.market === 'OVER_UNDER' ? state.barrierDigit : null,
+      });
+
+      setBalance(state.accountType, res.newBalance);
+      renderBalance();
+      state.openTrades = [res.trade, ...state.openTrades];
+      renderOpenPositions();
+      if (state.activeView === 'positions') renderPositionsView();
+    } catch (err) {
+      alert(err.message || 'Trade failed');
+    } finally {
+      state.placingTrade = false;
+      renderPayouts(); // re-enables all buttons cleanly
+    }
+  }
+
+  // ---------- Events ----------
+  function bindEvents() {
+    el.openLoginBtn.addEventListener('click', () => openAuthModal('login'));
+    el.openRegisterBtn.addEventListener('click', () => openAuthModal('register'));
+    el.closeAuthModal.addEventListener('click', closeAuthModal);
+    el.authModal.addEventListener('click', (e) => { if (e.target === el.authModal) closeAuthModal(); });
+
+    el.authSubmitBtn.addEventListener('click', handleAuthSubmit);
+    el.authPassword.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleAuthSubmit(); });
+    el.authSwitchBtn.addEventListener('click', () => {
+      state.authMode = state.authMode === 'login' ? 'register' : 'login';
+      renderAuthMode();
+    });
+
+    el.marketSwitcherBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMarketDropdown();
+    });
+    document.querySelectorAll('.market-option').forEach((opt) => {
+      opt.addEventListener('click', () => setMarket(opt.dataset.market));
+    });
+    document.addEventListener('click', () => toggleMarketDropdown(false));
+
+    el.demoBtn.addEventListener('click', () => { state.accountType = 'DEMO'; renderBalance(); });
+    el.realBtn.addEventListener('click', () => { state.accountType = 'REAL'; renderBalance(); });
+
+    el.depositBtn.addEventListener('click', () => {
+      if (state.isGuest) { openAuthModal('login'); return; }
+      el.depositModal.classList.remove('hidden');
+      if (el.depositStatusMsg) el.depositStatusMsg.textContent = '';
+    });
+    el.closeDepositModal.addEventListener('click', () => el.depositModal.classList.add('hidden'));
+    el.cancelDeposit.addEventListener('click', () => el.depositModal.classList.add('hidden'));
+
+    el.digitSelector.querySelectorAll('.digit-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.barrierDigit = parseInt(btn.dataset.digit, 10);
+        renderDigitSelector();
+        updateBarrierHint();
+        renderPayouts();
+      });
+    });
+
+    el.durationSelect.addEventListener('change', () => {
+      state.durationTicks = parseInt(el.durationSelect.value, 10);
+    });
+
+    el.stakeInput.addEventListener('input', () => {
+      state.stake = parseFloat(el.stakeInput.value) || 0;
+      renderPayouts();
+    });
+    el.stakeMinus.addEventListener('click', () => {
+      state.stake = Math.max(1, (state.stake || 0) - 10);
+      el.stakeInput.value = state.stake;
+      renderPayouts();
+    });
+    el.stakePlus.addEventListener('click', () => {
+      state.stake = (state.stake || 0) + 10;
+      el.stakeInput.value = state.stake;
+      renderPayouts();
+    });
+
+    el.buyRiseBtn.addEventListener('click', () => placeTrade('RISE'));
+    el.buyFallBtn.addEventListener('click', () => placeTrade('FALL'));
+    el.buyOverBtn.addEventListener('click', () => placeTrade('OVER'));
+    el.buyUnderBtn.addEventListener('click', () => placeTrade('UNDER'));
+
+    document.querySelectorAll('.tf').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tf').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.timeframe = btn.dataset.tf;
+        drawChart();
+      });
+    });
+
+    document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => switchView(btn.dataset.view));
+    });
+
+    const tradeHelpLink = $('tradeHelpLink');
+    if (tradeHelpLink) tradeHelpLink.addEventListener('click', () => switchView('help'));
+
+    el.saveSettingsBtn.addEventListener('click', saveSettings);
+    el.resetDemoBalanceBtn.addEventListener('click', resetDemoBalance);
+
+    el.logoutBtn.addEventListener('click', () => {
+      if (state.isGuest) openAuthModal('login');
+      else onLoggedOut();
+    });
+
+    window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => { resizeCanvas(); drawChart(); }, 200);
+    });
+  }
+
+  // ---------- Init ----------
+  async function init() {
+    bindEvents();
+    renderBalance();
+    renderMarketUI();
+    resizeCanvas();
+    el.stakeInput.value = state.stake;
+
+    ZuriAPI.onWSEvent(handleWSEvent);
+
+    if (state.token) {
+      try {
+        const user = await ZuriAPI.me();
+        state.user = user;
+        state.isGuest = false;
+        setBalance('DEMO', user.demo_balance);
+        setBalance('REAL', user.real_balance);
+        await onLoggedIn();
+        return;
+      } catch {
+        ZuriAPI.setToken(null);
+        state.token = null;
+      }
+    }
+
+    state.isGuest = true;
+    el.guestBar.classList.remove('hidden');
+    el.logoutLabel.textContent = 'Log in';
+    renderSettingsView();
+    switchView('home');
+    startGuestFeed(true);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
