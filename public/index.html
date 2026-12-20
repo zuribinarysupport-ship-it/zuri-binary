@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- TOP GUEST BAR (shown when not signed in, like Deriv) -->
+  <!-- TOP GUEST BAR -->
   <div id="guestBar" class="guest-bar">
     <div class="guest-brand">
       <div class="mini-logo">ZB</div>
@@ -54,17 +54,33 @@
 
     <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- TOP BAR -->
+      <!-- TOP BAR WITH MARKET SWITCHER -->
       <header class="topbar">
-        <div class="market-title">
-          <div class="market-icon">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
-          </div>
-          <div>
-            <h2>Synthetic Index 1</h2>
-            <small id="marketSubtitle">Rise/Fall &amp; Over/Under</small>
+        <div class="market-switcher-wrap">
+          <button id="marketSwitcherBtn" class="market-switcher" type="button">
+            <div class="market-icon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 4 8-8"/><path d="M15 8h5v5"/></svg>
+            </div>
+            <div class="market-switcher-text">
+              <strong id="activeMarketName">Rise/Fall</strong>
+              <small>Synthetic Index 1</small>
+            </div>
+            <svg class="switcher-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+
+          <!-- DROPDOWN MENU -->
+          <div id="marketDropdown" class="market-dropdown hidden">
+            <button class="market-option active" data-market="RISE_FALL" type="button">
+              <strong>Rise/Fall</strong>
+              <small>Predict if price goes up or down</small>
+            </button>
+            <button class="market-option" data-market="OVER_UNDER" type="button">
+              <strong>Over/Under</strong>
+              <small>Predict if price ends above or below barrier</small>
+            </button>
           </div>
         </div>
+
         <div class="topbar-right">
           <div class="account-toggle">
             <button id="demoBtn" class="active" type="button">DEMO</button>
@@ -99,7 +115,7 @@
           <aside class="trade-panel">
             <div class="trade-form">
               <div class="row-header">
-                <h3 id="formTitle">Select Market &amp; Direction</h3>
+                <h3 id="formTitle">Rise / Fall</h3>
                 <span class="help-link" id="tradeHelpLink">Help</span>
               </div>
 
@@ -108,42 +124,9 @@
                 <strong id="panelCurrentPrice">0.00</strong>
               </div>
 
-              <!-- MARKET + DIRECTION: 2 immediate option cards -->
-              <div class="contract-grid" id="contractGrid">
-                <!-- Rise / Fall card -->
-                <div class="contract-card" data-market="RISE_FALL">
-                  <div class="contract-card-title">RISE / FALL</div>
-                  <div class="contract-card-buttons">
-                    <button class="contract-option active" data-market="RISE_FALL" data-dir="RISE" type="button">
-                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                      Rise
-                    </button>
-                    <button class="contract-option" data-market="RISE_FALL" data-dir="FALL" type="button">
-                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                      Fall
-                    </button>
-                  </div>
-                </div>
-
-                <!-- Over / Under card -->
-                <div class="contract-card" data-market="OVER_UNDER">
-                  <div class="contract-card-title">OVER / UNDER</div>
-                  <div class="contract-card-buttons">
-                    <button class="contract-option" data-market="OVER_UNDER" data-dir="OVER" type="button">
-                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                      Over
-                    </button>
-                    <button class="contract-option" data-market="OVER_UNDER" data-dir="UNDER" type="button">
-                      <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                      Under
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Barrier (only visible when Over/Under selected) -->
+              <!-- Barrier (only visible for Over/Under) -->
               <div class="input-group hidden" id="barrierGroup">
-                <label>BARRIER</label>
+                <label>BARRIER PRICE</label>
                 <input type="number" id="barrierInput" step="0.01" value="1000.00" />
               </div>
 
@@ -167,15 +150,43 @@
                 </div>
               </div>
 
-              <div class="payout-box">
-                <span>PAYOUT</span>
-                <strong id="payoutDisplay">$197.00</strong>
+              <!-- RISE / FALL TRADE BUTTONS -->
+              <div id="riseFallBuyRow" class="buy-pair">
+                <button class="buy-option buy-up" id="buyRiseBtn" type="button">
+                  <span class="buy-option-dir">
+                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                    Buy Rise
+                  </span>
+                  <small id="buyRisePayout">Payout $197.00</small>
+                </button>
+
+                <button class="buy-option buy-down" id="buyFallBtn" type="button">
+                  <span class="buy-option-dir">
+                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                    Buy Fall
+                  </span>
+                  <small id="buyFallPayout">Payout $197.00</small>
+                </button>
               </div>
 
-              <button class="buy-btn" id="buyBtn" type="button">
-                <span id="buyBtnLabel">Buy Rise</span>
-                <small id="buyBtnPayout">Payout $197.00</small>
-              </button>
+              <!-- OVER / UNDER TRADE BUTTONS (separate payouts) -->
+              <div id="overUnderBuyRow" class="buy-pair hidden">
+                <button class="buy-option buy-up" id="buyOverBtn" type="button">
+                  <span class="buy-option-dir">
+                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
+                    Buy Over
+                  </span>
+                  <small id="buyOverPayout">Payout $186.00</small>
+                </button>
+
+                <button class="buy-option buy-down" id="buyUnderBtn" type="button">
+                  <span class="buy-option-dir">
+                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
+                    Buy Under
+                  </span>
+                  <small id="buyUnderPayout">Payout $198.00</small>
+                </button>
+              </div>
             </div>
 
             <div class="open-positions">
@@ -241,15 +252,15 @@
           </div>
           <div class="page-card help-card">
             <h4>Rise / Fall</h4>
-            <p>Tap <strong>Rise</strong> if you expect the exit price after your selected number of ticks to be higher than or equal to the entry price. Tap <strong>Fall</strong> if you expect it to be lower.</p>
+            <p>Tap <strong>Buy Rise</strong> if you expect the exit price after your selected number of ticks to be higher than or equal to the entry price. Tap <strong>Buy Fall</strong> if you expect it to be lower.</p>
           </div>
           <div class="page-card help-card">
             <h4>Over / Under</h4>
-            <p>Set a <strong>Barrier</strong> price. Tap <strong>Over</strong> if you expect the exit price to finish above the barrier, or <strong>Under</strong> if you expect it to finish below the barrier.</p>
+            <p>Set a <strong>Barrier</strong> price. Tap <strong>Buy Over</strong> if you expect the exit price to finish above the barrier, or <strong>Buy Under</strong> if you expect it to finish below the barrier. Each direction has its own payout rate.</p>
           </div>
           <div class="page-card help-card">
             <h4>Payout &amp; Duration</h4>
-            <p>Each trade runs for the selected number of ticks (1 tick = 1 second). A winning trade pays your stake plus the fixed 97% profit shown in the Payout box.</p>
+            <p>Each trade runs for the selected number of ticks (1 tick = 1 second). A winning trade pays your stake plus the profit shown on the button.</p>
           </div>
           <div class="page-card help-card">
             <h4>Demo &amp; Real Accounts</h4>
