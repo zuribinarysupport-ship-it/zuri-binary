@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- GUEST BAR -->
+  <!-- GUEST BAR (desktop only) -->
   <div id="guestBar" class="guest-bar">
     <div class="guest-brand">
       <div class="mini-logo">ZB</div>
@@ -62,7 +62,7 @@
 
     <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- TOPBAR -->
+      <!-- TOPBAR (single logo) -->
       <header class="topbar">
         <div class="brand-block">
           <div class="brand-logo">ZB</div>
@@ -82,7 +82,6 @@
           </div>
           <button class="withdraw-btn" id="withdrawBtn" type="button">Withdraw</button>
           <button class="deposit-btn" id="depositBtn" type="button">Deposit</button>
-          <!-- Mobile Menu Button -->
           <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menu">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
@@ -224,7 +223,6 @@
               </button>
             </div>
 
-            <!-- DESKTOP ONLY: open positions at bottom of trade panel -->
             <div class="open-positions desktop-only-positions">
               <h4>OPEN POSITIONS</h4>
               <div id="openPositionsList"><p class="empty-msg">No trades yet</p></div>
@@ -232,14 +230,14 @@
           </aside>
         </div>
 
-        <!-- POSITIONS VIEW -->
+        <!-- POSITIONS -->
         <div id="view-positions" class="view-panel page-view hidden">
           <div class="page-header"><h2>Positions</h2><p>All your open and closed trades</p></div>
           <div class="page-card"><h4>OPEN POSITIONS</h4><div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div></div>
           <div class="page-card"><h4>CLOSED POSITIONS</h4><div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div></div>
         </div>
 
-        <!-- REPORTS VIEW -->
+        <!-- REPORTS -->
         <div id="view-reports" class="view-panel page-view hidden">
           <div class="page-header"><h2>Reports</h2><p>Performance summary of your trading activity</p></div>
           <div class="stats-grid">
@@ -251,7 +249,7 @@
           <div class="page-card"><h4>TRADE HISTORY</h4><div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div></div>
         </div>
 
-        <!-- HELP VIEW -->
+        <!-- HELP -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
           <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Buy Fall</strong>, choose ticks 1–100 and stake.</p></div>
@@ -259,7 +257,7 @@
           <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3 from Real balance.</p></div>
         </div>
 
-        <!-- SETTINGS VIEW -->
+        <!-- SETTINGS -->
         <div id="view-settings" class="view-panel page-view hidden">
           <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
           <div class="page-card settings-card">
@@ -295,6 +293,12 @@
     <div class="drawer-balance">
       <small>Balance</small>
       <strong id="drawerBalanceDisplay">$10,000.00</strong>
+    </div>
+
+    <!-- Guest auth buttons -->
+    <div class="drawer-guest-auth" id="drawerGuestAuth">
+      <button class="drawer-secondary" id="drawerLoginBtn" type="button">Log in</button>
+      <button class="drawer-primary" id="drawerRegisterBtn" type="button">Create demo</button>
     </div>
 
     <div class="drawer-actions">
