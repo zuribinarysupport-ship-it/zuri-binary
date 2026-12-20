@@ -463,4 +463,6 @@ body.dark-mode .ghost-btn, body.dark-mode .withdraw-btn { background: #1d2530; c
   color: #1a1a1a;
   box-shadow: 0 1px 3px rgba(0,0,0,0.1);
 }
-@media (max-width: 
+@media (max-width: 820px) {
+  .mobile-market-toggle { display: grid; }
+}
