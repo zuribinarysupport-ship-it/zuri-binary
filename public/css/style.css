@@ -389,3 +389,16 @@ body.dark-mode .empty-msg { color: #6b7681; }
 body.dark-mode .deposit-btn { background: #ff4a61; }
 body.dark-mode .solid-btn { background: #ff4a61; }
 body.dark-mode .ghost-btn, body.dark-mode .withdraw-btn { background: #1d2530; color: #e6e8ea; border-color: #2a3440; }
+.pos-sell-btn {
+  display: block;
+  margin-top: 4px;
+  background: #1a1a1a;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.pos-sell-btn:hover { background: #333; }
