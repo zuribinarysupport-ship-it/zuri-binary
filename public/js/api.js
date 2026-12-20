@@ -1,4 +1,4 @@
-// Zuri Binary - API + WebSocket Client (with closeTrade)
+// Zuri Binary - API + WebSocket Client
 
 const ZuriAPI = (() => {
   const TOKEN_KEY = 'zb_token';
@@ -21,7 +21,11 @@ const ZuriAPI = (() => {
     const res = await fetch('/api' + path, { ...options, headers });
     let data = null;
     try { data = await res.json(); } catch { data = { error: 'Server returned invalid response' }; }
-    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    if (!res.ok) {
+      const err = new Error(data.error || `Request failed (${res.status})`);
+      err.status = res.status;
+      throw err;
+    }
     return data;
   }
 
