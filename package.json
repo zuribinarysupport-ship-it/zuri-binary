@@ -1,9 +1,14 @@
 {
   "name": "zuri-binary",
   "version": "1.0.0",
+  "description": "Zuri Binary - Synthetic Index trading platform (Rise/Fall & Over/Under)",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
