@@ -68,7 +68,6 @@
             <svg class="switcher-arrow" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
           </button>
 
-          <!-- DROPDOWN MENU -->
           <div id="marketDropdown" class="market-dropdown hidden">
             <button class="market-option active" data-market="RISE_FALL" type="button">
               <strong>Rise/Fall</strong>
@@ -76,7 +75,7 @@
             </button>
             <button class="market-option" data-market="OVER_UNDER" type="button">
               <strong>Over/Under</strong>
-              <small>Predict if price ends above or below barrier</small>
+              <small>Predict if last digit is over or under barrier</small>
             </button>
           </div>
         </div>
@@ -124,10 +123,22 @@
                 <strong id="panelCurrentPrice">0.00</strong>
               </div>
 
-              <!-- Barrier (only visible for Over/Under) -->
-              <div class="input-group hidden" id="barrierGroup">
-                <label>BARRIER PRICE</label>
-                <input type="number" id="barrierInput" step="0.01" value="1000.00" />
+              <!-- DIGIT OVER/UNDER BARRIER SELECTOR (0-9) -->
+              <div class="input-group hidden" id="digitBarrierGroup">
+                <label>DIGIT BARRIER (0 - 9)</label>
+                <div class="digit-selector" id="digitSelector">
+                  <button class="digit-btn" data-digit="0" type="button">0</button>
+                  <button class="digit-btn" data-digit="1" type="button">1</button>
+                  <button class="digit-btn" data-digit="2" type="button">2</button>
+                  <button class="digit-btn" data-digit="3" type="button">3</button>
+                  <button class="digit-btn" data-digit="4" type="button">4</button>
+                  <button class="digit-btn" data-digit="5" type="button">5</button>
+                  <button class="digit-btn" data-digit="6" type="button">6</button>
+                  <button class="digit-btn" data-digit="7" type="button">7</button>
+                  <button class="digit-btn" data-digit="8" type="button">8</button>
+                  <button class="digit-btn" data-digit="9" type="button">9</button>
+                </div>
+                <small id="barrierHint" class="barrier-hint">Select digit 0 - 9</small>
               </div>
 
               <div class="trade-grid-2">
@@ -169,22 +180,22 @@
                 </button>
               </div>
 
-              <!-- OVER / UNDER TRADE BUTTONS (separate payouts) -->
+              <!-- OVER / UNDER TRADE BUTTONS (Dynamic Deriv Digit Payouts) -->
               <div id="overUnderBuyRow" class="buy-pair hidden">
                 <button class="buy-option buy-up" id="buyOverBtn" type="button">
                   <span class="buy-option-dir">
                     <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                    Buy Over
+                    <span id="buyOverLabel">Buy Over 4</span>
                   </span>
-                  <small id="buyOverPayout">Payout $186.00</small>
+                  <small id="buyOverPayout">Payout $0.00</small>
                 </button>
 
                 <button class="buy-option buy-down" id="buyUnderBtn" type="button">
                   <span class="buy-option-dir">
                     <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                    Buy Under
+                    <span id="buyUnderLabel">Buy Under 4</span>
                   </span>
-                  <small id="buyUnderPayout">Payout $198.00</small>
+                  <small id="buyUnderPayout">Payout $0.00</small>
                 </button>
               </div>
             </div>
@@ -255,8 +266,8 @@
             <p>Tap <strong>Buy Rise</strong> if you expect the exit price after your selected number of ticks to be higher than or equal to the entry price. Tap <strong>Buy Fall</strong> if you expect it to be lower.</p>
           </div>
           <div class="page-card help-card">
-            <h4>Over / Under</h4>
-            <p>Set a <strong>Barrier</strong> price. Tap <strong>Buy Over</strong> if you expect the exit price to finish above the barrier, or <strong>Buy Under</strong> if you expect it to finish below the barrier. Each direction has its own payout rate.</p>
+            <h4>Over / Under (Digits)</h4>
+            <p>Pick a digit barrier from <strong>0 to 9</strong>. <strong>Over</strong> wins if the last digit of the exit tick is greater than your barrier. <strong>Under</strong> wins if the last digit is less than your barrier. Each barrier has its own payout rate (e.g. Over 1 pays less than Over 8).</p>
           </div>
           <div class="page-card help-card">
             <h4>Payout &amp; Duration</h4>
