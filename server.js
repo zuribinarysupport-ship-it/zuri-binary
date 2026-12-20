@@ -1,4 +1,4 @@
-// Zuri Binary - Express Server + WebSocket Feed + Trades + Payments
+// Zuri Binary - Express Server + WebSocket Feed + Trades + Paystack M-Pesa STK Push
 
 require('dotenv').config();
 const express = require('express');
@@ -20,13 +20,48 @@ app.use(express.json({ limit: '100kb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
-const PAYOUT_RATE = 0.97;
 const PAYMENT_TEST_MODE = (process.env.PAYMENT_TEST_MODE || 'true') === 'true';
+const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
 
 // ---------- Synthetic Index Feed (1 tick/sec) ----------
 let currentPrice = 1000.00;
 let tickCount = 0;
+let lastDigit = 0;
 const tickHistory = [];
+
+function getLastDigit(price) {
+  const cents = Math.round(price * 100);
+  return Math.abs(cents) % 10;
+}
+
+function getOverPayoutRate(barrier) {
+  const d = Math.max(0, Math.min(9, parseInt(barrier, 10)));
+  if (d >= 9) return 0;
+  const winningDigits = 9 - d;
+  const fairMultiplier = 10 / winningDigits;
+  const houseEdge = 0.92;
+  return +((fairMultiplier * houseEdge) - 1).toFixed(2);
+}
+
+function getUnderPayoutRate(barrier) {
+  const d = Math.max(0, Math.min(9, parseInt(barrier, 10)));
+  if (d <= 0) return 0;
+  const winningDigits = d;
+  const fairMultiplier = 10 / winningDigits;
+  const houseEdge = 0.92;
+  return +((fairMultiplier * houseEdge) - 1).toFixed(2);
+}
+
+const RISE_FALL_PROFIT = 0.97;
+
+function getPayoutRate(market, direction, barrier) {
+  if (market === 'RISE_FALL') return RISE_FALL_PROFIT;
+  if (market === 'OVER_UNDER') {
+    if (direction === 'OVER') return getOverPayoutRate(barrier);
+    if (direction === 'UNDER') return getUnderPayoutRate(barrier);
+  }
+  return RISE_FALL_PROFIT;
+}
 
 function generateNextTick() {
   const volatility = 0.35;
@@ -34,12 +69,13 @@ function generateNextTick() {
   const change = (Math.random() - 0.5) * 2 * volatility + drift;
   currentPrice = Math.max(999.00, Math.min(1001.00, +(currentPrice + change).toFixed(2)));
   tickCount++;
+  lastDigit = getLastDigit(currentPrice);
 
-  const tick = { price: currentPrice, time: Date.now(), tick: tickCount };
+  const tick = { price: currentPrice, time: Date.now(), tick: tickCount, digit: lastDigit };
   tickHistory.push(tick);
   if (tickHistory.length > 3600) tickHistory.shift();
 
-  const compact = `t|${currentPrice.toFixed(2)}|${tickCount}`;
+  const compact = `t|${currentPrice.toFixed(2)}|${tickCount}|${lastDigit}`;
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
       client.send(compact);
@@ -59,10 +95,10 @@ function settleOpenTrades(tick) {
         won = trade.direction === 'RISE'
           ? tick.price >= trade.entry_price
           : tick.price < trade.entry_price;
-      } else {
-        won = trade.direction === 'OVER'
-          ? tick.price > trade.barrier
-          : tick.price < trade.barrier;
+      } else if (trade.market === 'OVER_UNDER') {
+        const barrier = parseInt(trade.barrier, 10);
+        if (trade.direction === 'OVER') won = tick.digit > barrier;
+        else won = tick.digit < barrier;
       }
 
       const newStatus = won ? 'WON' : 'LOST';
@@ -108,12 +144,10 @@ wss.on('connection', (ws) => {
         const decoded = jwt.verify(token, JWT_SECRET);
         ws.userId = decoded.id;
       } else if (text === 'h') {
-        const compactHistory = tickHistory.map((t) => `${t.price.toFixed(2)}|${t.time}|${t.tick}`).join(';');
+        const compactHistory = tickHistory.map((t) => `${t.price.toFixed(2)}|${t.time}|${t.tick}|${t.digit}`).join(';');
         ws.send(`H|${compactHistory}`);
       }
-    } catch {
-      // ignore
-    }
+    } catch {}
   });
 });
 
@@ -179,13 +213,25 @@ app.post('/api/trades', authMiddleware, (req, res) => {
   if (!stakeNum || stakeNum < 1) return res.status(400).json({ error: 'Minimum stake is $1' });
   if (!dur || dur < 1) return res.status(400).json({ error: 'Invalid duration' });
 
+  const barrierVal = market === 'OVER_UNDER' ? parseInt(barrier, 10) : null;
+  if (market === 'OVER_UNDER' && (isNaN(barrierVal) || barrierVal < 0 || barrierVal > 9)) {
+    return res.status(400).json({ error: 'Barrier must be a digit between 0 and 9' });
+  }
+  if (market === 'OVER_UNDER' && direction === 'OVER' && barrierVal === 9) {
+    return res.status(400).json({ error: 'Over 9 can never win' });
+  }
+  if (market === 'OVER_UNDER' && direction === 'UNDER' && barrierVal === 0) {
+    return res.status(400).json({ error: 'Under 0 can never win' });
+  }
+
   const balanceCol = account_type === 'DEMO' ? 'demo_balance' : 'real_balance';
 
   db.get(`SELECT ${balanceCol} AS balance FROM users WHERE id = ?`, [req.user.id], (err, row) => {
     if (err || !row) return res.status(500).json({ error: 'User lookup failed' });
     if (row.balance < stakeNum) return res.status(400).json({ error: 'Insufficient balance' });
 
-    const payout = +(stakeNum * (1 + PAYOUT_RATE)).toFixed(2);
+    const rate = getPayoutRate(market, direction, barrierVal);
+    const payout = +(stakeNum * (1 + rate)).toFixed(2);
     const entryPrice = currentPrice;
     const settleAtTick = tickCount + dur;
 
@@ -195,7 +241,7 @@ app.post('/api/trades', authMiddleware, (req, res) => {
       db.run(
         `INSERT INTO trades (user_id, account_type, market, direction, barrier, stake, payout, entry_price, settle_at_tick)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [req.user.id, account_type, market, direction, barrier != null ? parseFloat(barrier) : null, stakeNum, payout, entryPrice, settleAtTick],
+        [req.user.id, account_type, market, direction, barrierVal, stakeNum, payout, entryPrice, settleAtTick],
         function (err3) {
           if (err3) return res.status(500).json({ error: 'Trade creation failed' });
           res.json({
@@ -204,7 +250,7 @@ app.post('/api/trades', authMiddleware, (req, res) => {
               account_type,
               market,
               direction,
-              barrier: barrier != null ? parseFloat(barrier) : null,
+              barrier: barrierVal,
               stake: stakeNum,
               payout,
               entry_price: entryPrice,
@@ -233,21 +279,67 @@ app.get('/api/trades/history', authMiddleware, (req, res) => {
   });
 });
 
-// ---------- Deposit Routes ----------
-app.post('/api/deposits/initiate', authMiddleware, (req, res) => {
-  const amountNum = parseFloat(req.body.amount);
-  if (!amountNum || amountNum < 10) return res.status(400).json({ error: 'Minimum deposit is $10' });
+// ---------- Deposit Routes (Paystack M-Pesa STK Push) ----------
+app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
+  const amountKES = parseFloat(req.body.amount);
+  const phone = (req.body.phone || '').replace(/\s+/g, '');
+  if (!amountKES || amountKES < 10) return res.status(400).json({ error: 'Minimum deposit is KES 10' });
+  if (!phone || !/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone)) {
+    return res.status(400).json({ error: 'Enter a valid Kenyan M-Pesa phone number (2547XXXXXXXX)' });
+  }
 
+  const normalizedPhone = phone.startsWith('0') ? '254' + phone.slice(1) : phone;
   const reference = 'ZURI_' + crypto.randomBytes(8).toString('hex');
 
-  db.run(`INSERT INTO deposits (user_id, reference, amount, status) VALUES (?, ?, ?, 'PENDING')`, [req.user.id, reference, amountNum], function (err) {
+  db.run(`INSERT INTO deposits (user_id, reference, amount, status) VALUES (?, ?, ?, 'PENDING')`, [req.user.id, reference, amountKES], async function (err) {
     if (err) return res.status(500).json({ error: 'Could not initiate deposit' });
 
+    // Test mode: credit directly without real prompt
     if (PAYMENT_TEST_MODE) {
-      return res.json({ reference, amount: amountNum, testMode: true, checkoutUrl: `/api/deposits/test-confirm?reference=${reference}` });
+      return res.json({
+        reference,
+        amount: amountKES,
+        testMode: true,
+        checkoutUrl: `/api/deposits/test-confirm?reference=${reference}`,
+      });
     }
 
-    return res.json({ reference, amount: amountNum, testMode: false, checkoutUrl: `https://checkout.paystack.com/${reference}` });
+    // Live mode: call Paystack /charge for M-Pesa STK push
+    try {
+      const response = await fetch('https://api.paystack.co/charge', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: req.user.email,
+          amount: Math.round(amountKES * 100), // Paystack uses cents
+          currency: 'KES',
+          reference,
+          mobile_money: {
+            phone: normalizedPhone,
+            provider: 'mpesa',
+          },
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!data.status) {
+        return res.status(400).json({ error: data.message || 'M-Pesa prompt failed' });
+      }
+
+      return res.json({
+        reference,
+        amount: amountKES,
+        testMode: false,
+        status: data.data.status, // usually "pay_offline"
+        displayText: data.data.display_text || 'Check your phone for M-Pesa PIN prompt',
+      });
+    } catch (fetchErr) {
+      return res.status(500).json({ error: 'Could not reach payment provider' });
+    }
   });
 });
 
@@ -304,7 +396,6 @@ app.get('/api/deposits/status/:reference', authMiddleware, (req, res) => {
 
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
-// ---------- Start Server (Render-compatible bind to 0.0.0.0) ----------
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Zuri Binary server running on port ${PORT}`);
