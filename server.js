@@ -1,4 +1,4 @@
-// Zuri Binary - Full Server (Continuous Shared Feed + Trades + M-Pesa Deposits + Withdrawals)
+// Zuri Binary - Full Server (Trades + M-Pesa Deposits + Withdrawals + Referrals + Transactions + Admin)
 
 require('dotenv').config();
 const express = require('express');
@@ -22,16 +22,25 @@ app.use(express.static(path.join(__dirname, 'public')));
 const JWT_SECRET = process.env.JWT_SECRET || 'dev_secret_change_me';
 const PAYMENT_TEST_MODE = (process.env.PAYMENT_TEST_MODE || 'true') === 'true';
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || '';
+const ADMIN_KEY = process.env.ADMIN_KEY || 'ZuriAdmin#2026!';
+
 const USD_TO_KES = 127;
 const MIN_DEPOSIT_USD = 3;
 const MAX_DEPOSIT_USD = 1000;
+const MIN_WITHDRAW_USD = 3;
+const MAX_WITHDRAW_USD = 300;
+const MAX_STAKE_USD = 500;
+const MAX_PAYOUT_USD = 2000;
+const MAX_OPEN_TRADES = 10;
+const REFERRAL_PERCENT = 0.05;
+const REFERRAL_CAP_USD = 20;
 
 // ---------- Continuous Synthetic Index Feed ----------
 let currentPrice = 1000.00;
 let tickCount = 0;
 let lastDigit = 0;
 const tickHistory = [];
-const MAX_HISTORY = 10000; // ~2.7 hours at 1 tick/sec; persists while server runs
+const MAX_HISTORY = 10000;
 
 function getLastDigit(price) {
   const cents = Math.round(price * 100);
@@ -140,7 +149,6 @@ function notifyUser(userId, payload) {
   });
 }
 
-// Seed 10,000 continuous history on server start
 for (let i = 0; i < 600; i++) generateNextTick();
 setInterval(generateNextTick, 1000);
 
@@ -153,7 +161,6 @@ wss.on('connection', (ws) => {
         const decoded = jwt.verify(text.slice(2), JWT_SECRET);
         ws.userId = decoded.id;
       } else if (text === 'h') {
-        // Send full recent history (last 2000 ticks) so every device sees same continuous chart
         const recent = tickHistory.slice(-2000);
         const compactHistory = recent.map((t) => `${t.price.toFixed(2)}|${t.time}|${t.tick}|${t.digit}`).join(';');
         const statsStr = getDigitStats().map((p) => p.toFixed(1)).join(',');
@@ -163,16 +170,58 @@ wss.on('connection', (ws) => {
   });
 });
 
+// ---------- Helpers ----------
+function generateReferralCode() {
+  return 'ZB' + crypto.randomBytes(3).toString('hex').toUpperCase();
+}
+
+function addTransaction(userId, type, amount, status, reference, note) {
+  db.run(
+    `INSERT INTO transactions (user_id, type, amount, currency, status, reference, note) VALUES (?, ?, ?, 'USD', ?, ?, ?)`,
+    [userId, type, amount, status || 'COMPLETED', reference || null, note || null]
+  );
+}
+
+function processReferralReward(referredUserId, firstDepositAmount) {
+  db.get(`SELECT * FROM referrals WHERE referred_id = ? AND reward_paid = 0`, [referredUserId], (err, ref) => {
+    if (err || !ref) return;
+    const reward = Math.min(+(firstDepositAmount * REFERRAL_PERCENT).toFixed(2), REFERRAL_CAP_USD);
+    if (reward <= 0) return;
+
+    db.run(
+      `UPDATE users SET real_balance = real_balance + ?, referral_credit_locked = referral_credit_locked + ? WHERE id = ?`,
+      [reward, reward, ref.referrer_id],
+      () => {
+        db.run(
+          `UPDATE referrals SET reward_amount = ?, reward_paid = 1, paid_at = CURRENT_TIMESTAMP WHERE id = ?`,
+          [reward, ref.id]
+        );
+        addTransaction(ref.referrer_id, 'REFERRAL', reward, 'COMPLETED', null, `Referral reward from user #${referredUserId}`);
+        notifyUser(ref.referrer_id, `d|${reward}|REFERRAL`);
+      }
+    );
+  });
+}
+
 // ---------- Auth Middleware ----------
 function authMiddleware(req, res, next) {
   const header = req.headers.authorization;
   if (!header) return res.status(401).json({ error: 'Unauthorized' });
   try {
     req.user = jwt.verify(header.replace('Bearer ', ''), JWT_SECRET);
-    next();
+    db.get(`SELECT is_banned FROM users WHERE id = ?`, [req.user.id], (err, row) => {
+      if (row && row.is_banned) return res.status(403).json({ error: 'Account suspended' });
+      next();
+    });
   } catch {
     return res.status(401).json({ error: 'Invalid token' });
   }
+}
+
+function adminMiddleware(req, res, next) {
+  const key = req.headers['x-admin-key'] || req.query.key;
+  if (!key || key !== ADMIN_KEY) return res.status(401).json({ error: 'Invalid admin key' });
+  next();
 }
 
 // ---------- Auth Routes ----------
@@ -180,6 +229,7 @@ app.post('/api/register', async (req, res) => {
   const email = (req.body.email || '').toLowerCase().trim();
   const password = req.body.password || '';
   const phone = (req.body.phone || '').replace(/\s+/g, '');
+  const refCode = (req.body.referral_code || '').trim().toUpperCase();
 
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
   if (password.length < 6) return res.status(400).json({ error: 'Password must be at least 6 characters' });
@@ -187,15 +237,45 @@ app.post('/api/register', async (req, res) => {
 
   try {
     const hash = await bcrypt.hash(password, 10);
-    db.run(
-      `INSERT INTO users (email, phone, password_hash) VALUES (?, ?, ?)`,
-      [email, phone, hash],
-      function (err) {
-        if (err) return res.status(400).json({ error: 'Email already registered' });
-        const token = jwt.sign({ id: this.lastID, email }, JWT_SECRET);
-        res.json({ token, user: { id: this.lastID, email, phone, demo_balance: 10000, real_balance: 0 } });
-      }
-    );
+    const myCode = generateReferralCode();
+
+    let referredBy = null;
+    if (refCode) {
+      db.get(`SELECT id FROM users WHERE referral_code = ?`, [refCode], (err, referrer) => {
+        if (!err && referrer) referredBy = referrer.id;
+        createUser();
+      });
+    } else {
+      createUser();
+    }
+
+    function createUser() {
+      db.run(
+        `INSERT INTO users (email, phone, password_hash, referral_code, referred_by) VALUES (?, ?, ?, ?, ?)`,
+        [email, phone, hash, myCode, referredBy],
+        function (err) {
+          if (err) return res.status(400).json({ error: 'Email already registered' });
+          const newId = this.lastID;
+
+          if (referredBy) {
+            db.run(`INSERT OR IGNORE INTO referrals (referrer_id, referred_id) VALUES (?, ?)`, [referredBy, newId]);
+          }
+
+          const token = jwt.sign({ id: newId, email }, JWT_SECRET);
+          res.json({
+            token,
+            user: {
+              id: newId,
+              email,
+              phone,
+              demo_balance: 10000,
+              real_balance: 0,
+              referral_code: myCode,
+            },
+          });
+        }
+      );
+    }
   } catch {
     res.status(500).json({ error: 'Server error' });
   }
@@ -208,6 +288,7 @@ app.post('/api/login', (req, res) => {
 
   db.get(`SELECT * FROM users WHERE email = ?`, [email], async (err, user) => {
     if (err || !user) return res.status(400).json({ error: 'Invalid email or password' });
+    if (user.is_banned) return res.status(403).json({ error: 'Account suspended' });
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) return res.status(400).json({ error: 'Invalid email or password' });
     const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET);
@@ -219,15 +300,39 @@ app.post('/api/login', (req, res) => {
         phone: user.phone,
         demo_balance: user.demo_balance,
         real_balance: user.real_balance,
+        referral_code: user.referral_code,
       },
     });
   });
 });
 
 app.get('/api/me', authMiddleware, (req, res) => {
-  db.get(`SELECT id, email, phone, demo_balance, real_balance FROM users WHERE id = ?`, [req.user.id], (err, user) => {
-    if (err || !user) return res.status(404).json({ error: 'User not found' });
-    res.json(user);
+  db.get(
+    `SELECT id, email, phone, demo_balance, real_balance, referral_code, referral_credit_locked FROM users WHERE id = ?`,
+    [req.user.id],
+    (err, user) => {
+      if (err || !user) return res.status(404).json({ error: 'User not found' });
+      res.json(user);
+    }
+  );
+});
+
+app.post('/api/change-password', authMiddleware, async (req, res) => {
+  const currentPassword = req.body.current_password || '';
+  const newPassword = req.body.new_password || '';
+  if (!currentPassword || !newPassword) return res.status(400).json({ error: 'Current and new password required' });
+  if (newPassword.length < 6) return res.status(400).json({ error: 'New password must be at least 6 characters' });
+
+  db.get(`SELECT password_hash FROM users WHERE id = ?`, [req.user.id], async (err, user) => {
+    if (err || !user) return res.status(400).json({ error: 'User not found' });
+    const valid = await bcrypt.compare(currentPassword, user.password_hash);
+    if (!valid) return res.status(400).json({ error: 'Current password is incorrect' });
+
+    const hash = await bcrypt.hash(newPassword, 10);
+    db.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [hash, req.user.id], (err2) => {
+      if (err2) return res.status(500).json({ error: 'Could not update password' });
+      res.json({ success: true });
+    });
   });
 });
 
@@ -240,6 +345,7 @@ app.post('/api/trades', authMiddleware, (req, res) => {
   if (!['DEMO', 'REAL'].includes(account_type)) return res.status(400).json({ error: 'Invalid account type' });
   if (!['RISE_FALL', 'OVER_UNDER'].includes(market)) return res.status(400).json({ error: 'Invalid market' });
   if (!stakeNum || stakeNum < 1) return res.status(400).json({ error: 'Minimum stake is $1' });
+  if (stakeNum > MAX_STAKE_USD) return res.status(400).json({ error: `Maximum stake is $${MAX_STAKE_USD}` });
   if (!dur || dur < 1 || dur > 100) return res.status(400).json({ error: 'Ticks must be between 1 and 100' });
 
   const barrierVal = market === 'OVER_UNDER' ? parseInt(barrier, 10) : null;
@@ -253,43 +359,52 @@ app.post('/api/trades', authMiddleware, (req, res) => {
     return res.status(400).json({ error: 'Under 0 can never win' });
   }
 
+  const rate = getPayoutRate(market, direction, barrierVal);
+  const payout = +(stakeNum * (1 + rate)).toFixed(2);
+  if (payout > MAX_PAYOUT_USD) return res.status(400).json({ error: `Maximum payout is $${MAX_PAYOUT_USD}` });
+
   const balanceCol = account_type === 'DEMO' ? 'demo_balance' : 'real_balance';
 
   db.get(`SELECT ${balanceCol} AS balance FROM users WHERE id = ?`, [req.user.id], (err, row) => {
     if (err || !row) return res.status(500).json({ error: 'User lookup failed' });
     if (row.balance < stakeNum) return res.status(400).json({ error: 'Insufficient balance' });
 
-    const rate = getPayoutRate(market, direction, barrierVal);
-    const payout = +(stakeNum * (1 + rate)).toFixed(2);
-    const entryPrice = currentPrice;
-    const settleAtTick = tickCount + dur;
+    db.get(`SELECT COUNT(*) AS cnt FROM trades WHERE user_id = ? AND status = 'OPEN'`, [req.user.id], (errC, rowC) => {
+      if (!errC && rowC && rowC.cnt >= MAX_OPEN_TRADES) {
+        return res.status(400).json({ error: `Maximum ${MAX_OPEN_TRADES} open trades allowed` });
+      }
 
-    db.run(`UPDATE users SET ${balanceCol} = ${balanceCol} - ? WHERE id = ?`, [stakeNum, req.user.id], (err2) => {
-      if (err2) return res.status(500).json({ error: 'Balance update failed' });
+      const entryPrice = currentPrice;
+      const settleAtTick = tickCount + dur;
 
-      db.run(
-        `INSERT INTO trades (user_id, account_type, market, direction, barrier, stake, payout, entry_price, settle_at_tick)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [req.user.id, account_type, market, direction, barrierVal, stakeNum, payout, entryPrice, settleAtTick],
-        function (err3) {
-          if (err3) return res.status(500).json({ error: 'Trade creation failed' });
-          res.json({
-            trade: {
-              id: this.lastID,
-              account_type,
-              market,
-              direction,
-              barrier: barrierVal,
-              stake: stakeNum,
-              payout,
-              entry_price: entryPrice,
-              settle_at_tick: settleAtTick,
-              status: 'OPEN',
-            },
-            newBalance: +(row.balance - stakeNum).toFixed(2),
-          });
-        }
-      );
+      db.run(`UPDATE users SET ${balanceCol} = ${balanceCol} - ? WHERE id = ?`, [stakeNum, req.user.id], (err2) => {
+        if (err2) return res.status(500).json({ error: 'Balance update failed' });
+
+        db.run(
+          `INSERT INTO trades (user_id, account_type, market, direction, barrier, stake, payout, payout_rate, entry_price, settle_at_tick)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [req.user.id, account_type, market, direction, barrierVal, stakeNum, payout, rate, entryPrice, settleAtTick],
+          function (err3) {
+            if (err3) return res.status(500).json({ error: 'Trade creation failed' });
+            res.json({
+              trade: {
+                id: this.lastID,
+                account_type,
+                market,
+                direction,
+                barrier: barrierVal,
+                stake: stakeNum,
+                payout,
+                payout_rate: rate,
+                entry_price: entryPrice,
+                settle_at_tick: settleAtTick,
+                status: 'OPEN',
+              },
+              newBalance: +(row.balance - stakeNum).toFixed(2),
+            });
+          }
+        );
+      });
     });
   });
 });
@@ -302,13 +417,21 @@ app.get('/api/trades/open', authMiddleware, (req, res) => {
 });
 
 app.get('/api/trades/history', authMiddleware, (req, res) => {
-  db.all(`SELECT * FROM trades WHERE user_id = ? AND status IN ('WON','LOST') ORDER BY id DESC LIMIT 50`, [req.user.id], (err, rows) => {
+  db.all(`SELECT * FROM trades WHERE user_id = ? AND status IN ('WON','LOST') ORDER BY id DESC LIMIT 100`, [req.user.id], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load history' });
     res.json(rows || []);
   });
 });
 
-// ---------- Deposit Routes (USD -> KES, $3 - $1000) ----------
+// ---------- Transactions History ----------
+app.get('/api/transactions', authMiddleware, (req, res) => {
+  db.all(`SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 100`, [req.user.id], (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to load transactions' });
+    res.json(rows || []);
+  });
+});
+
+// ---------- Deposit Routes ----------
 app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
   const amountUSD = parseFloat(req.body.amount);
   const phone = (req.body.phone || '').replace(/\s+/g, '');
@@ -386,7 +509,9 @@ app.get('/api/deposits/test-confirm', (req, res) => {
 
     db.run(`UPDATE deposits SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [dep.id], () => {
       db.run(`UPDATE users SET real_balance = real_balance + ? WHERE id = ?`, [dep.amount, dep.user_id], () => {
-        notifyUser(dep.user_id, `d|${dep.amount}|${reference}`);
+        addTransaction(dep.user_id, 'DEPOSIT', dep.amount, 'COMPLETED', dep.reference, 'M-Pesa deposit (test mode)');
+        processReferralReward(dep.user_id, dep.amount);
+        notifyUser(dep.user_id, `d|${dep.amount}|${dep.reference}`);
         res.redirect('/index.html?deposit=success');
       });
     });
@@ -413,8 +538,12 @@ app.post('/api/deposits/webhook', express.raw({ type: '*/*' }), (req, res) => {
     db.run(`UPDATE deposits SET status = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [newStatus, dep.id], () => {
       if (isSuccess) {
         db.run(`UPDATE users SET real_balance = real_balance + ? WHERE id = ?`, [dep.amount, dep.user_id], () => {
+          addTransaction(dep.user_id, 'DEPOSIT', dep.amount, 'COMPLETED', dep.reference, 'M-Pesa deposit');
+          processReferralReward(dep.user_id, dep.amount);
           notifyUser(dep.user_id, `d|${dep.amount}|${reference}`);
         });
+      } else {
+        addTransaction(dep.user_id, 'DEPOSIT', dep.amount, 'FAILED', dep.reference, 'M-Pesa deposit failed');
       }
       res.sendStatus(200);
     });
@@ -433,12 +562,13 @@ app.post('/api/withdrawals/request', authMiddleware, (req, res) => {
   const amountUSD = parseFloat(req.body.amount);
   const phone = (req.body.phone || '').replace(/\s+/g, '');
 
-  if (!amountUSD || amountUSD < 3) return res.status(400).json({ error: 'Minimum withdrawal is $3' });
+  if (!amountUSD || amountUSD < MIN_WITHDRAW_USD) return res.status(400).json({ error: `Minimum withdrawal is $${MIN_WITHDRAW_USD}` });
+  if (amountUSD > MAX_WITHDRAW_USD) return res.status(400).json({ error: `Maximum withdrawal is $${MAX_WITHDRAW_USD}` });
   if (!phone || (!/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone))) {
     return res.status(400).json({ error: 'Enter a valid M-Pesa number' });
   }
 
-  db.get(`SELECT real_balance FROM users WHERE id = ?`, [req.user.id], (err, row) => {
+  db.get(`SELECT real_balance, referral_credit_locked FROM users WHERE id = ?`, [req.user.id], (err, row) => {
     if (err || !row) return res.status(500).json({ error: 'User lookup failed' });
     if (row.real_balance < amountUSD) return res.status(400).json({ error: 'Insufficient real balance' });
 
@@ -450,6 +580,7 @@ app.post('/api/withdrawals/request', authMiddleware, (req, res) => {
         [req.user.id, amountUSD, phone],
         function (err3) {
           if (err3) return res.status(500).json({ error: 'Withdrawal request failed' });
+          addTransaction(req.user.id, 'WITHDRAWAL', amountUSD, 'PENDING', null, `Withdrawal to ${phone}`);
           res.json({ id: this.lastID, amount: amountUSD, phone, status: 'PENDING', newBalance: +(row.real_balance - amountUSD).toFixed(2) });
         }
       );
@@ -458,16 +589,88 @@ app.post('/api/withdrawals/request', authMiddleware, (req, res) => {
 });
 
 app.get('/api/withdrawals/history', authMiddleware, (req, res) => {
-  db.all(`SELECT id, amount, currency, phone, status, created_at FROM withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 50`, [req.user.id], (err, rows) => {
+  db.all(`SELECT id, amount, currency, phone, status, admin_note, created_at, completed_at FROM withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 100`, [req.user.id], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load withdrawals' });
     res.json(rows || []);
   });
 });
 
-// Static frontend routes
+// ---------- ADMIN ROUTES ----------
+app.get('/api/admin/users', adminMiddleware, (req, res) => {
+  db.all(`SELECT id, email, phone, demo_balance, real_balance, referral_code, referred_by, is_banned, created_at FROM users ORDER BY id DESC LIMIT 200`, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to load users' });
+    res.json(rows || []);
+  });
+});
+
+app.get('/api/admin/deposits', adminMiddleware, (req, res) => {
+  db.all(`SELECT d.*, u.email FROM deposits d LEFT JOIN users u ON u.id = d.user_id ORDER BY d.id DESC LIMIT 200`, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to load deposits' });
+    res.json(rows || []);
+  });
+});
+
+app.get('/api/admin/withdrawals', adminMiddleware, (req, res) => {
+  db.all(`SELECT w.*, u.email FROM withdrawals w LEFT JOIN users u ON u.id = w.user_id ORDER BY w.id DESC LIMIT 200`, (err, rows) => {
+    if (err) return res.status(500).json({ error: 'Failed to load withdrawals' });
+    res.json(rows || []);
+  });
+});
+
+app.post('/api/admin/withdrawals/:id/status', adminMiddleware, (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const status = req.body.status; // COMPLETED or FAILED
+  const note = req.body.note || '';
+
+  if (!['COMPLETED', 'FAILED'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
+
+  db.get(`SELECT * FROM withdrawals WHERE id = ?`, [id], (err, w) => {
+    if (err || !w) return res.status(404).json({ error: 'Withdrawal not found' });
+    if (w.status !== 'PENDING') return res.status(400).json({ error: 'Already processed' });
+
+    db.run(`UPDATE withdrawals SET status = ?, admin_note = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, note, id], () => {
+      if (status === 'FAILED') {
+        db.run(`UPDATE users SET real_balance = real_balance + ? WHERE id = ?`, [w.amount, w.user_id], () => {
+          addTransaction(w.user_id, 'WITHDRAWAL', w.amount, 'FAILED', null, `Withdrawal failed — refunded. ${note}`);
+        });
+      } else {
+        addTransaction(w.user_id, 'WITHDRAWAL', w.amount, 'COMPLETED', null, `Withdrawal paid. ${note}`);
+      }
+      res.json({ success: true });
+    });
+  });
+});
+
+app.post('/api/admin/balance', adminMiddleware, (req, res) => {
+  const { user_id, account_type, amount, note } = req.body;
+  const amt = parseFloat(amount);
+  if (!user_id || !['DEMO', 'REAL'].includes(account_type) || !amt) {
+    return res.status(400).json({ error: 'user_id, account_type, amount required' });
+  }
+  const col = account_type === 'DEMO' ? 'demo_balance' : 'real_balance';
+  const type = amt > 0 ? 'ADMIN_CREDIT' : 'ADMIN_DEBIT';
+
+  db.run(`UPDATE users SET ${col} = ${col} + ? WHERE id = ?`, [amt, user_id], (err) => {
+    if (err) return res.status(500).json({ error: 'Balance update failed' });
+    addTransaction(user_id, type, Math.abs(amt), 'COMPLETED', null, note || 'Manual admin adjustment');
+    res.json({ success: true });
+  });
+});
+
+app.post('/api/admin/user/:id/ban', adminMiddleware, (req, res) => {
+  const id = parseInt(req.params.id, 10);
+  const banned = req.body.banned ? 1 : 0;
+  db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [banned, id], (err) => {
+    if (err) return res.status(500).json({ error: 'Failed to update' });
+    res.json({ success: true });
+  });
+});
+
+// Static pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/robots.txt', (req, res) => res.sendFile(path.join(__dirname, 'public', 'robots.txt')));
 app.get('/sitemap.xml', (req, res) => res.sendFile(path.join(__dirname, 'public', 'sitemap.xml')));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
