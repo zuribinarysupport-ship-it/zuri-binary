@@ -15,7 +15,6 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
-  <!-- OFFLINE BANNER -->
   <div id="offlineBanner" class="offline-banner hidden">You are offline — reconnecting when network returns</div>
 
   <!-- GUEST BAR (desktop only) -->
@@ -65,7 +64,6 @@
 
     <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- TOPBAR -->
       <header class="topbar">
         <div class="brand-block">
           <div class="brand-logo">ZB</div>
@@ -92,7 +90,6 @@
       </header>
 
       <div class="workspace">
-        <!-- HOME / TRADE VIEW -->
         <div id="view-home" class="view-panel">
           <section class="chart-panel">
             <div class="market-row">
@@ -126,7 +123,8 @@
             </div>
 
             <div class="timeframe-bar">
-              <button class="tf active" data-tf="1m" type="button">1m</button>
+              <button class="tf active" data-tf="1s" type="button">1s</button>
+              <button class="tf" data-tf="1m" type="button">1m</button>
               <button class="tf" data-tf="5m" type="button">5m</button>
               <button class="tf" data-tf="15m" type="button">15m</button>
               <button class="tf" data-tf="1h" type="button">1h</button>
@@ -139,6 +137,12 @@
           </section>
 
           <aside class="trade-panel">
+            <!-- Mobile market toggle -->
+            <div class="mobile-market-toggle" id="mobileMarketToggle">
+              <button class="mmt-btn active" data-market="RISE_FALL" type="button">Rise / Fall</button>
+              <button class="mmt-btn" data-market="OVER_UNDER" type="button">Over / Under</button>
+            </div>
+
             <div class="digit-barrier-wrap hidden" id="digitBarrierGroup">
               <div class="digit-selector" id="digitSelector">
                 <button class="digit-btn" data-digit="0" type="button">0</button>
@@ -197,14 +201,14 @@
               <button class="trade-side-btn up" id="buyRiseBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                  Buy Rise
+                  Buy
                 </span>
                 <small id="buyRisePayout">Payout $197.00</small>
               </button>
               <button class="trade-side-btn down" id="buyFallBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                  Sell Fall
+                  Sell
                 </span>
                 <small id="buyFallPayout">Payout $197.00</small>
               </button>
@@ -214,14 +218,14 @@
               <button class="trade-side-btn up" id="buyOverBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                  <span id="buyOverLabel">Buy Over 4</span>
+                  <span id="buyOverLabel">Buy</span>
                 </span>
                 <small id="buyOverPayout">Payout $0.00</small>
               </button>
               <button class="trade-side-btn down" id="buyUnderBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                  <span id="buyUnderLabel">Sell Under 4</span>
+                  <span id="buyUnderLabel">Sell</span>
                 </span>
                 <small id="buyUnderPayout">Payout $0.00</small>
               </button>
@@ -234,14 +238,12 @@
           </aside>
         </div>
 
-        <!-- POSITIONS VIEW -->
         <div id="view-positions" class="view-panel page-view hidden">
           <div class="page-header"><h2>Positions</h2><p>All your open and closed trades</p></div>
           <div class="page-card"><h4>OPEN POSITIONS</h4><div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div></div>
           <div class="page-card"><h4>CLOSED POSITIONS</h4><div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div></div>
         </div>
 
-        <!-- REPORTS VIEW -->
         <div id="view-reports" class="view-panel page-view hidden">
           <div class="page-header"><h2>Reports</h2><p>Performance summary, trade history, and transactions</p></div>
 
@@ -263,33 +265,45 @@
           </div>
         </div>
 
-        <!-- HELP VIEW -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
-          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Sell Fall</strong>, choose ticks 1–100 and stake.</p></div>
-          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9, then tap <strong>Buy Over</strong> or <strong>Sell Under</strong>. Payout varies by barrier.</p></div>
+          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy</strong> to trade Rise, or <strong>Sell</strong> to trade Fall. Choose 1–100 ticks and stake.</p></div>
+          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9, then tap <strong>Buy</strong> (Over) or <strong>Sell</strong> (Under). Payout varies by barrier.</p></div>
           <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3, max $300 per request. Processed manually.</p></div>
           <div class="page-card help-card"><h4>Legal &amp; Risk</h4>
             <p>Read our <a href="/legal/terms.html" target="_blank">Terms</a>, <a href="/legal/privacy.html" target="_blank">Privacy Policy</a>, <a href="/legal/risk.html" target="_blank">Risk Disclosure</a>, and <a href="/legal/responsible.html" target="_blank">Responsible Trading</a> pages.</p>
           </div>
         </div>
 
-        <!-- SETTINGS VIEW -->
+        <!-- SETTINGS VIEW with TOGGLE SWITCHES -->
         <div id="view-settings" class="view-panel page-view hidden">
           <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
 
           <div class="page-card settings-card">
             <div class="settings-row"><div><strong>Account Email</strong><small id="settingsEmail">Not signed in</small></div></div>
             <div class="settings-row"><div><strong>Phone Number</strong><small id="settingsPhone">-</small></div></div>
-            <div class="settings-row"><div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div><input type="number" id="defaultStakeInput" min="1" max="500" step="10" value="100" /></div>
-            <div class="settings-row"><div><strong>Show confirmation</strong><small>Confirm before placing a trade</small></div><input type="checkbox" id="confirmTradeToggle" /></div>
+
             <div class="settings-row">
-              <div>
-                <strong>Dark Mode</strong>
-                <small>Use dark theme across the app</small>
-              </div>
-              <input type="checkbox" id="darkModeToggle" />
+              <div><strong>Dark Mode</strong><small>Use dark theme across the app</small></div>
+              <label class="switch">
+                <input type="checkbox" id="darkModeToggle" />
+                <span class="slider"></span>
+              </label>
             </div>
+
+            <div class="settings-row">
+              <div><strong>Confirm Before Trading</strong><small>Show confirmation prompt on each trade</small></div>
+              <label class="switch">
+                <input type="checkbox" id="confirmTradeToggle" />
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-row">
+              <div><strong>Default Stake (USD)</strong><small>Used when you open the dashboard</small></div>
+              <input type="number" id="defaultStakeInput" min="1" max="500" step="10" value="100" />
+            </div>
+
             <div class="settings-actions">
               <button id="saveSettingsBtn" class="buy-btn" type="button">Save Settings</button>
               <button id="resetDemoBalanceBtn" class="ghost-dark-btn" type="button">Reset Demo Balance</button>
@@ -454,7 +468,6 @@
     </div>
   </div>
 
-  <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="toast-container"></div>
 
   <script src="/js/api.js"></script>
