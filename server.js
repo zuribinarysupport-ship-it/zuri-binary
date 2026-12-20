@@ -1,4 +1,4 @@
-// Zuri Binary - Full Server (Trades + M-Pesa Deposits + Withdrawals + Referrals + Transactions + Admin)
+// Zuri Binary - Full Server (Trades + Early Close + Deposits + Withdrawals + Referrals + Admin)
 
 require('dotenv').config();
 const express = require('express');
@@ -35,7 +35,7 @@ const MAX_OPEN_TRADES = 10;
 const REFERRAL_PERCENT = 0.05;
 const REFERRAL_CAP_USD = 20;
 
-// ---------- Continuous Synthetic Index Feed ----------
+// ---------- Synthetic Index Feed ----------
 let currentPrice = 1000.00;
 let tickCount = 0;
 let lastDigit = 0;
@@ -46,27 +46,17 @@ function getLastDigit(price) {
   const cents = Math.round(price * 100);
   return Math.abs(cents) % 10;
 }
-
 function getOverPayoutRate(barrier) {
   const d = Math.max(0, Math.min(9, parseInt(barrier, 10)));
   if (d >= 9) return 0;
-  const winningDigits = 9 - d;
-  const fairMultiplier = 10 / winningDigits;
-  const houseEdge = 0.92;
-  return +((fairMultiplier * houseEdge) - 1).toFixed(2);
+  return +(((10 / (9 - d)) * 0.92) - 1).toFixed(2);
 }
-
 function getUnderPayoutRate(barrier) {
   const d = Math.max(0, Math.min(9, parseInt(barrier, 10)));
   if (d <= 0) return 0;
-  const winningDigits = d;
-  const fairMultiplier = 10 / winningDigits;
-  const houseEdge = 0.92;
-  return +((fairMultiplier * houseEdge) - 1).toFixed(2);
+  return +(((10 / d) * 0.92) - 1).toFixed(2);
 }
-
 const RISE_FALL_PROFIT = 0.97;
-
 function getPayoutRate(market, direction, barrier) {
   if (market === 'RISE_FALL') return RISE_FALL_PROFIT;
   if (market === 'OVER_UNDER') {
@@ -75,7 +65,6 @@ function getPayoutRate(market, direction, barrier) {
   }
   return RISE_FALL_PROFIT;
 }
-
 function getDigitStats() {
   const slice = tickHistory.slice(-100);
   const counts = Array(10).fill(0);
@@ -98,7 +87,6 @@ function generateNextTick() {
 
   const statsStr = getDigitStats().map((p) => p.toFixed(1)).join(',');
   const compact = `t|${currentPrice.toFixed(2)}|${tickCount}|${lastDigit}|${statsStr}`;
-
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) client.send(compact);
   });
@@ -174,14 +162,12 @@ wss.on('connection', (ws) => {
 function generateReferralCode() {
   return 'ZB' + crypto.randomBytes(3).toString('hex').toUpperCase();
 }
-
 function addTransaction(userId, type, amount, status, reference, note) {
   db.run(
     `INSERT INTO transactions (user_id, type, amount, currency, status, reference, note) VALUES (?, ?, ?, 'USD', ?, ?, ?)`,
     [userId, type, amount, status || 'COMPLETED', reference || null, note || null]
   );
 }
-
 function processReferralReward(referredUserId, firstDepositAmount) {
   db.get(`SELECT * FROM referrals WHERE referred_id = ? AND reward_paid = 0`, [referredUserId], (err, ref) => {
     if (err || !ref) return;
@@ -203,7 +189,7 @@ function processReferralReward(referredUserId, firstDepositAmount) {
   });
 }
 
-// ---------- Auth Middleware ----------
+// ---------- Middleware ----------
 function authMiddleware(req, res, next) {
   const header = req.headers.authorization;
   if (!header) return res.status(401).json({ error: 'Unauthorized' });
@@ -217,7 +203,6 @@ function authMiddleware(req, res, next) {
     return res.status(401).json({ error: 'Invalid token' });
   }
 }
-
 function adminMiddleware(req, res, next) {
   const key = req.headers['x-admin-key'] || req.query.key;
   if (!key || key !== ADMIN_KEY) return res.status(401).json({ error: 'Invalid admin key' });
@@ -264,14 +249,7 @@ app.post('/api/register', async (req, res) => {
           const token = jwt.sign({ id: newId, email }, JWT_SECRET);
           res.json({
             token,
-            user: {
-              id: newId,
-              email,
-              phone,
-              demo_balance: 10000,
-              real_balance: 0,
-              referral_code: myCode,
-            },
+            user: { id: newId, email, phone, demo_balance: 10000, real_balance: 0, referral_code: myCode },
           });
         }
       );
@@ -295,11 +273,8 @@ app.post('/api/login', (req, res) => {
     res.json({
       token,
       user: {
-        id: user.id,
-        email: user.email,
-        phone: user.phone,
-        demo_balance: user.demo_balance,
-        real_balance: user.real_balance,
+        id: user.id, email: user.email, phone: user.phone,
+        demo_balance: user.demo_balance, real_balance: user.real_balance,
         referral_code: user.referral_code,
       },
     });
@@ -327,7 +302,6 @@ app.post('/api/change-password', authMiddleware, async (req, res) => {
     if (err || !user) return res.status(400).json({ error: 'User not found' });
     const valid = await bcrypt.compare(currentPassword, user.password_hash);
     if (!valid) return res.status(400).json({ error: 'Current password is incorrect' });
-
     const hash = await bcrypt.hash(newPassword, 10);
     db.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [hash, req.user.id], (err2) => {
       if (err2) return res.status(500).json({ error: 'Could not update password' });
@@ -388,17 +362,9 @@ app.post('/api/trades', authMiddleware, (req, res) => {
             if (err3) return res.status(500).json({ error: 'Trade creation failed' });
             res.json({
               trade: {
-                id: this.lastID,
-                account_type,
-                market,
-                direction,
-                barrier: barrierVal,
-                stake: stakeNum,
-                payout,
-                payout_rate: rate,
-                entry_price: entryPrice,
-                settle_at_tick: settleAtTick,
-                status: 'OPEN',
+                id: this.lastID, account_type, market, direction, barrier: barrierVal,
+                stake: stakeNum, payout, payout_rate: rate, entry_price: entryPrice,
+                settle_at_tick: settleAtTick, status: 'OPEN',
               },
               newBalance: +(row.balance - stakeNum).toFixed(2),
             });
@@ -423,7 +389,39 @@ app.get('/api/trades/history', authMiddleware, (req, res) => {
   });
 });
 
-// ---------- Transactions History ----------
+// ---------- EARLY CLOSE ----------
+app.post('/api/trades/:id/close', authMiddleware, (req, res) => {
+  const tradeId = parseInt(req.params.id, 10);
+  if (!tradeId) return res.status(400).json({ error: 'Invalid trade id' });
+
+  db.get(`SELECT * FROM trades WHERE id = ? AND user_id = ? AND status = 'OPEN'`, [tradeId, req.user.id], (err, trade) => {
+    if (err || !trade) return res.status(404).json({ error: 'Open trade not found' });
+
+    // Estimate live value: return a fraction of stake based on whether currently winning
+    let winning = false;
+    if (trade.market === 'RISE_FALL') {
+      winning = trade.direction === 'RISE' ? currentPrice >= trade.entry_price : currentPrice < trade.entry_price;
+    } else {
+      const barrier = parseInt(trade.barrier, 10);
+      winning = trade.direction === 'OVER' ? lastDigit > barrier : lastDigit < barrier;
+    }
+    const closeValue = winning ? +(trade.stake * 0.75).toFixed(2) : +(trade.stake * 0.25).toFixed(2);
+    const balanceCol = trade.account_type === 'DEMO' ? 'demo_balance' : 'real_balance';
+
+    db.run(
+      `UPDATE trades SET status = 'LOST', exit_price = ?, settled_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [currentPrice, trade.id],
+      () => {
+        db.run(`UPDATE users SET ${balanceCol} = ${balanceCol} + ? WHERE id = ?`, [closeValue, trade.user_id], () => {
+          notifyUser(trade.user_id, `s|${trade.id}|CLOSED|${closeValue}|${trade.account_type}`);
+          res.json({ success: true, closeValue });
+        });
+      }
+    );
+  });
+});
+
+// ---------- Transactions ----------
 app.get('/api/transactions', authMiddleware, (req, res) => {
   db.all(`SELECT * FROM transactions WHERE user_id = ? ORDER BY id DESC LIMIT 100`, [req.user.id], (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load transactions' });
@@ -431,17 +429,12 @@ app.get('/api/transactions', authMiddleware, (req, res) => {
   });
 });
 
-// ---------- Deposit Routes ----------
+// ---------- Deposits ----------
 app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
   const amountUSD = parseFloat(req.body.amount);
   const phone = (req.body.phone || '').replace(/\s+/g, '');
-
-  if (!amountUSD || amountUSD < MIN_DEPOSIT_USD) {
-    return res.status(400).json({ error: `Minimum deposit is $${MIN_DEPOSIT_USD}` });
-  }
-  if (amountUSD > MAX_DEPOSIT_USD) {
-    return res.status(400).json({ error: `Maximum deposit is $${MAX_DEPOSIT_USD}` });
-  }
+  if (!amountUSD || amountUSD < MIN_DEPOSIT_USD) return res.status(400).json({ error: `Minimum deposit is $${MIN_DEPOSIT_USD}` });
+  if (amountUSD > MAX_DEPOSIT_USD) return res.status(400).json({ error: `Maximum deposit is $${MAX_DEPOSIT_USD}` });
   if (!phone || (!/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone))) {
     return res.status(400).json({ error: 'Enter a valid Kenyan M-Pesa phone number (2547XXXXXXXX)' });
   }
@@ -455,42 +448,22 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
     [req.user.id, reference, amountUSD, normalizedPhone],
     async function (err) {
       if (err) return res.status(500).json({ error: 'Could not initiate deposit' });
-
       if (PAYMENT_TEST_MODE) {
-        return res.json({
-          reference,
-          amountUSD,
-          amountKES,
-          testMode: true,
-          checkoutUrl: `/api/deposits/test-confirm?reference=${reference}`,
-        });
+        return res.json({ reference, amountUSD, amountKES, testMode: true, checkoutUrl: `/api/deposits/test-confirm?reference=${reference}` });
       }
-
       try {
         const response = await fetch('https://api.paystack.co/charge', {
           method: 'POST',
-          headers: {
-            Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
-            'Content-Type': 'application/json',
-          },
+          headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            email: req.user.email,
-            amount: amountKES * 100,
-            currency: 'KES',
-            reference,
+            email: req.user.email, amount: amountKES * 100, currency: 'KES', reference,
             mobile_money: { phone: normalizedPhone, provider: 'mpesa' },
           }),
         });
-
         const data = await response.json();
         if (!data.status) return res.status(400).json({ error: data.message || 'M-Pesa prompt failed' });
-
         return res.json({
-          reference,
-          amountUSD,
-          amountKES,
-          testMode: false,
-          status: data.data.status,
+          reference, amountUSD, amountKES, testMode: false, status: data.data.status,
           displayText: data.data.display_text || 'Check your phone for M-Pesa PIN prompt',
         });
       } catch {
@@ -503,10 +476,8 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
 app.get('/api/deposits/test-confirm', (req, res) => {
   const { reference } = req.query;
   if (!reference) return res.status(400).send('Missing reference');
-
   db.get(`SELECT * FROM deposits WHERE reference = ? AND status = 'PENDING'`, [reference], (err, dep) => {
     if (err || !dep) return res.status(400).send('Invalid or already processed deposit');
-
     db.run(`UPDATE deposits SET status = 'COMPLETED', completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [dep.id], () => {
       db.run(`UPDATE users SET real_balance = real_balance + ? WHERE id = ?`, [dep.amount, dep.user_id], () => {
         addTransaction(dep.user_id, 'DEPOSIT', dep.amount, 'COMPLETED', dep.reference, 'M-Pesa deposit (test mode)');
@@ -526,14 +497,12 @@ app.post('/api/deposits/webhook', express.raw({ type: '*/*' }), (req, res) => {
 
   let event;
   try { event = JSON.parse(rawBody); } catch { return res.status(400).send('Invalid JSON'); }
-
   const reference = event?.data?.reference;
   const isSuccess = event?.event === 'charge.success';
   if (!reference) return res.sendStatus(200);
 
   db.get(`SELECT * FROM deposits WHERE reference = ? AND status = 'PENDING'`, [reference], (err, dep) => {
     if (err || !dep) return res.sendStatus(200);
-
     const newStatus = isSuccess ? 'COMPLETED' : 'FAILED';
     db.run(`UPDATE deposits SET status = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [newStatus, dep.id], () => {
       if (isSuccess) {
@@ -557,24 +526,22 @@ app.get('/api/deposits/status/:reference', authMiddleware, (req, res) => {
   });
 });
 
-// ---------- Withdrawal Routes ----------
+// ---------- Withdrawals ----------
 app.post('/api/withdrawals/request', authMiddleware, (req, res) => {
   const amountUSD = parseFloat(req.body.amount);
   const phone = (req.body.phone || '').replace(/\s+/g, '');
-
   if (!amountUSD || amountUSD < MIN_WITHDRAW_USD) return res.status(400).json({ error: `Minimum withdrawal is $${MIN_WITHDRAW_USD}` });
   if (amountUSD > MAX_WITHDRAW_USD) return res.status(400).json({ error: `Maximum withdrawal is $${MAX_WITHDRAW_USD}` });
   if (!phone || (!/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone))) {
     return res.status(400).json({ error: 'Enter a valid M-Pesa number' });
   }
 
-  db.get(`SELECT real_balance, referral_credit_locked FROM users WHERE id = ?`, [req.user.id], (err, row) => {
+  db.get(`SELECT real_balance FROM users WHERE id = ?`, [req.user.id], (err, row) => {
     if (err || !row) return res.status(500).json({ error: 'User lookup failed' });
     if (row.real_balance < amountUSD) return res.status(400).json({ error: 'Insufficient real balance' });
 
     db.run(`UPDATE users SET real_balance = real_balance - ? WHERE id = ?`, [amountUSD, req.user.id], (err2) => {
       if (err2) return res.status(500).json({ error: 'Balance update failed' });
-
       db.run(
         `INSERT INTO withdrawals (user_id, amount, currency, phone, status) VALUES (?, ?, 'USD', ?, 'PENDING')`,
         [req.user.id, amountUSD, phone],
@@ -595,39 +562,34 @@ app.get('/api/withdrawals/history', authMiddleware, (req, res) => {
   });
 });
 
-// ---------- ADMIN ROUTES ----------
+// ---------- Admin ----------
 app.get('/api/admin/users', adminMiddleware, (req, res) => {
   db.all(`SELECT id, email, phone, demo_balance, real_balance, referral_code, referred_by, is_banned, created_at FROM users ORDER BY id DESC LIMIT 200`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load users' });
     res.json(rows || []);
   });
 });
-
 app.get('/api/admin/deposits', adminMiddleware, (req, res) => {
   db.all(`SELECT d.*, u.email FROM deposits d LEFT JOIN users u ON u.id = d.user_id ORDER BY d.id DESC LIMIT 200`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load deposits' });
     res.json(rows || []);
   });
 });
-
 app.get('/api/admin/withdrawals', adminMiddleware, (req, res) => {
   db.all(`SELECT w.*, u.email FROM withdrawals w LEFT JOIN users u ON u.id = w.user_id ORDER BY w.id DESC LIMIT 200`, (err, rows) => {
     if (err) return res.status(500).json({ error: 'Failed to load withdrawals' });
     res.json(rows || []);
   });
 });
-
 app.post('/api/admin/withdrawals/:id/status', adminMiddleware, (req, res) => {
   const id = parseInt(req.params.id, 10);
-  const status = req.body.status; // COMPLETED or FAILED
+  const status = req.body.status;
   const note = req.body.note || '';
-
   if (!['COMPLETED', 'FAILED'].includes(status)) return res.status(400).json({ error: 'Invalid status' });
 
   db.get(`SELECT * FROM withdrawals WHERE id = ?`, [id], (err, w) => {
     if (err || !w) return res.status(404).json({ error: 'Withdrawal not found' });
     if (w.status !== 'PENDING') return res.status(400).json({ error: 'Already processed' });
-
     db.run(`UPDATE withdrawals SET status = ?, admin_note = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?`, [status, note, id], () => {
       if (status === 'FAILED') {
         db.run(`UPDATE users SET real_balance = real_balance + ? WHERE id = ?`, [w.amount, w.user_id], () => {
@@ -640,7 +602,6 @@ app.post('/api/admin/withdrawals/:id/status', adminMiddleware, (req, res) => {
     });
   });
 });
-
 app.post('/api/admin/balance', adminMiddleware, (req, res) => {
   const { user_id, account_type, amount, note } = req.body;
   const amt = parseFloat(amount);
@@ -649,14 +610,12 @@ app.post('/api/admin/balance', adminMiddleware, (req, res) => {
   }
   const col = account_type === 'DEMO' ? 'demo_balance' : 'real_balance';
   const type = amt > 0 ? 'ADMIN_CREDIT' : 'ADMIN_DEBIT';
-
   db.run(`UPDATE users SET ${col} = ${col} + ? WHERE id = ?`, [amt, user_id], (err) => {
     if (err) return res.status(500).json({ error: 'Balance update failed' });
     addTransaction(user_id, type, Math.abs(amt), 'COMPLETED', null, note || 'Manual admin adjustment');
     res.json({ success: true });
   });
 });
-
 app.post('/api/admin/user/:id/ban', adminMiddleware, (req, res) => {
   const id = parseInt(req.params.id, 10);
   const banned = req.body.banned ? 1 : 0;
@@ -666,7 +625,6 @@ app.post('/api/admin/user/:id/ban', adminMiddleware, (req, res) => {
   });
 });
 
-// Static pages
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 app.get('/robots.txt', (req, res) => res.sendFile(path.join(__dirname, 'public', 'robots.txt')));
 app.get('/sitemap.xml', (req, res) => res.sendFile(path.join(__dirname, 'public', 'sitemap.xml')));
