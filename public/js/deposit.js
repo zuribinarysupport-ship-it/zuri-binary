@@ -1,53 +1,46 @@
-// Zuri Binary - Deposit Modal & Payment Flow Controller
+// Zuri Binary - Deposit Modal (M-Pesa STK Push via Paystack)
 
 window.ZuriDeposit = (() => {
   const $ = (id) => document.getElementById(id);
 
-  const el = {
-    modal: $('depositModal'),
-    amount: $('depositAmount'),
-    statusMsg: $('depositStatusMsg'),
-    cancelBtn: $('cancelDeposit'),
-    confirmBtn: $('confirmDeposit'),
-  };
-
   let pollingTimer = null;
 
   function setStatus(text) {
-    if (el.statusMsg) el.statusMsg.textContent = text || '';
+    const el = $('depositStatusMsg');
+    if (el) el.textContent = text || '';
   }
 
   async function handleProceed() {
-    const amount = parseFloat(el.amount.value);
+    const amount = parseFloat($('depositAmount').value);
+    const phone = ($('depositPhone') ? $('depositPhone').value : '').trim();
+
     if (!amount || amount < 10) {
-      setStatus('Minimum deposit is $10');
+      setStatus('Minimum deposit is KES 10');
+      return;
+    }
+    if (!phone) {
+      setStatus('Enter your M-Pesa phone number (e.g. 2547XXXXXXXX)');
       return;
     }
 
-    el.confirmBtn.disabled = true;
-    setStatus('Creating payment session...');
+    const btn = $('confirmDeposit');
+    btn.disabled = true;
+    setStatus('Sending M-Pesa prompt...');
 
     try {
-      const res = await ZuriAPI.initiateDeposit(amount);
+      const res = await ZuriAPI.initiateDeposit({ amount, phone });
 
       if (res.testMode) {
-        setStatus('Test mode: confirming deposit...');
+        setStatus('Test mode: crediting your REAL balance...');
         startPolling(res.reference, amount);
-
-        // Hit the local test-confirm endpoint directly via fetch (avoids popup blockers)
-        try {
-          await fetch(res.checkoutUrl, { redirect: 'follow' });
-        } catch {
-          // polling will catch completion anyway
-        }
+        try { await fetch(res.checkoutUrl, { redirect: 'follow' }); } catch {}
       } else {
-        setStatus('Redirecting to payment checkout...');
+        setStatus(res.displayText || 'Check your phone and enter your M-Pesa PIN.');
         startPolling(res.reference, amount);
-        window.location.href = res.checkoutUrl;
       }
     } catch (err) {
-      setStatus(err.message || 'Could not start deposit');
-      el.confirmBtn.disabled = false;
+      setStatus(err.message || 'Could not start M-Pesa prompt');
+      btn.disabled = false;
     }
   }
 
@@ -58,8 +51,9 @@ window.ZuriDeposit = (() => {
       attempts++;
       if (attempts > 60) {
         stopPolling();
-        el.confirmBtn.disabled = false;
-        setStatus('Payment timed out. Please check your balance later.');
+        const btn = $('confirmDeposit');
+        if (btn) btn.disabled = false;
+        setStatus('Timed out. If you entered your PIN, balance will update shortly.');
         return;
       }
 
@@ -68,13 +62,15 @@ window.ZuriDeposit = (() => {
         if (status.status === 'COMPLETED') {
           stopPolling();
           onDepositCompleted({ amount: status.amount, reference });
-          el.confirmBtn.disabled = false;
+          const btn = $('confirmDeposit');
+          if (btn) btn.disabled = false;
           setStatus('Deposit completed successfully.');
-          el.modal.classList.add('hidden');
+          $('depositModal').classList.add('hidden');
         } else if (status.status === 'FAILED') {
           stopPolling();
-          el.confirmBtn.disabled = false;
-          setStatus('Deposit failed. Please try again.');
+          const btn = $('confirmDeposit');
+          if (btn) btn.disabled = false;
+          setStatus('M-Pesa payment failed or was cancelled.');
         }
       } catch {
         // keep polling
@@ -101,22 +97,27 @@ window.ZuriDeposit = (() => {
         maximumFractionDigits: 2,
       });
     }
-
     const realBtn = $('realBtn');
     if (realBtn) realBtn.click();
   }
 
   function bindEvents() {
-    if (!el.modal) return;
+    const modal = $('depositModal');
+    if (!modal) return;
 
-    el.cancelBtn.addEventListener('click', () => {
-      stopPolling();
-      el.modal.classList.add('hidden');
-      el.confirmBtn.disabled = false;
-      setStatus('');
-    });
+    const cancelBtn = $('cancelDeposit');
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        stopPolling();
+        modal.classList.add('hidden');
+        const btn = $('confirmDeposit');
+        if (btn) btn.disabled = false;
+        setStatus('');
+      });
+    }
 
-    el.confirmBtn.addEventListener('click', handleProceed);
+    const confirmBtn = $('confirmDeposit');
+    if (confirmBtn) confirmBtn.addEventListener('click', handleProceed);
   }
 
   function init() {
@@ -129,7 +130,5 @@ window.ZuriDeposit = (() => {
     init();
   }
 
-  return {
-    onDepositCompleted,
-  };
+  return { onDepositCompleted };
 })();
