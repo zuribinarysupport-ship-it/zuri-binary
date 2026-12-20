@@ -1,4 +1,4 @@
-// Zuri Binary - Express Server + WebSocket Feed + Trades + Paystack M-Pesa STK Push
+// Zuri Binary - Full Server (Synthetic Index + Rise/Fall + Deriv Digit Over/Under + Paystack M-Pesa STK Push)
 
 require('dotenv').config();
 const express = require('express');
@@ -63,6 +63,15 @@ function getPayoutRate(market, direction, barrier) {
   return RISE_FALL_PROFIT;
 }
 
+// Compute last-100 digit percentages [p0..p9]
+function getDigitStats() {
+  const slice = tickHistory.slice(-100);
+  const counts = Array(10).fill(0);
+  slice.forEach((t) => { counts[t.digit]++; });
+  const total = slice.length || 1;
+  return counts.map((c) => +((c / total) * 100).toFixed(1));
+}
+
 function generateNextTick() {
   const volatility = 0.35;
   const drift = (1000 - currentPrice) * 0.005;
@@ -75,7 +84,8 @@ function generateNextTick() {
   tickHistory.push(tick);
   if (tickHistory.length > 3600) tickHistory.shift();
 
-  const compact = `t|${currentPrice.toFixed(2)}|${tickCount}|${lastDigit}`;
+  const statsStr = getDigitStats().map((p) => p.toFixed(1)).join(',');
+  const compact = `t|${currentPrice.toFixed(2)}|${tickCount}|${lastDigit}|${statsStr}`;
   wss.clients.forEach((client) => {
     if (client.readyState === WebSocket.OPEN) {
       client.send(compact);
@@ -131,7 +141,7 @@ function notifyUser(userId, payload) {
   });
 }
 
-for (let i = 0; i < 60; i++) generateNextTick();
+for (let i = 0; i < 100; i++) generateNextTick();
 setInterval(generateNextTick, 1000);
 
 // ---------- WebSocket Auth ----------
@@ -145,7 +155,8 @@ wss.on('connection', (ws) => {
         ws.userId = decoded.id;
       } else if (text === 'h') {
         const compactHistory = tickHistory.map((t) => `${t.price.toFixed(2)}|${t.time}|${t.tick}|${t.digit}`).join(';');
-        ws.send(`H|${compactHistory}`);
+        const statsStr = getDigitStats().map((p) => p.toFixed(1)).join(',');
+        ws.send(`H|${compactHistory}|${statsStr}`);
       }
     } catch {}
   });
@@ -284,7 +295,7 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
   const amountKES = parseFloat(req.body.amount);
   const phone = (req.body.phone || '').replace(/\s+/g, '');
   if (!amountKES || amountKES < 10) return res.status(400).json({ error: 'Minimum deposit is KES 10' });
-  if (!phone || !/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone)) {
+  if (!phone || (!/^(254|0)7\d{8}$/.test(phone) && !/^(254|0)1\d{8}$/.test(phone))) {
     return res.status(400).json({ error: 'Enter a valid Kenyan M-Pesa phone number (2547XXXXXXXX)' });
   }
 
@@ -294,7 +305,6 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
   db.run(`INSERT INTO deposits (user_id, reference, amount, status) VALUES (?, ?, ?, 'PENDING')`, [req.user.id, reference, amountKES], async function (err) {
     if (err) return res.status(500).json({ error: 'Could not initiate deposit' });
 
-    // Test mode: credit directly without real prompt
     if (PAYMENT_TEST_MODE) {
       return res.json({
         reference,
@@ -304,7 +314,6 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
       });
     }
 
-    // Live mode: call Paystack /charge for M-Pesa STK push
     try {
       const response = await fetch('https://api.paystack.co/charge', {
         method: 'POST',
@@ -314,7 +323,7 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
         },
         body: JSON.stringify({
           email: req.user.email,
-          amount: Math.round(amountKES * 100), // Paystack uses cents
+          amount: Math.round(amountKES * 100),
           currency: 'KES',
           reference,
           mobile_money: {
@@ -334,10 +343,10 @@ app.post('/api/deposits/initiate', authMiddleware, async (req, res) => {
         reference,
         amount: amountKES,
         testMode: false,
-        status: data.data.status, // usually "pay_offline"
+        status: data.data.status,
         displayText: data.data.display_text || 'Check your phone for M-Pesa PIN prompt',
       });
-    } catch (fetchErr) {
+    } catch {
       return res.status(500).json({ error: 'Could not reach payment provider' });
     }
   });
