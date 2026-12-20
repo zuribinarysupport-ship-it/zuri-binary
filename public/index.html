@@ -3,8 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Zuri Binary | Synthetic Index Trading</title>
+  <title>Zuri Binary | Synthetic Index Trading Platform - Rise/Fall &amp; Over/Under</title>
+  <meta name="description" content="Zuri Binary is a modern synthetic index trading simulator. Trade Rise/Fall and Digit Over/Under markets with live candlestick charts, real-time digit statistics, demo and real accounts." />
+  <meta name="keywords" content="zuri binary, synthetic index, rise fall trading, over under trading, digit trading, binary options simulator, Kenya trading" />
+  <meta name="author" content="Zuri Binary" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://zuri-binary.onrender.com/" />
+
+  <!-- Open Graph / Social -->
+  <meta property="og:title" content="Zuri Binary | Synthetic Index Trading" />
+  <meta property="og:description" content="Trade Rise/Fall and Digit Over/Under with live charts and M-Pesa deposits." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://zuri-binary.onrender.com/" />
+  <meta name="twitter:card" content="summary_large_image" />
+
   <link rel="stylesheet" href="/css/style.css" />
+
+  <!-- Structured data for SEO -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Zuri Binary",
+    "url": "https://zuri-binary.onrender.com/",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "Any",
+    "description": "Synthetic index trading simulator with Rise/Fall and Digit Over/Under markets."
+  }
+  </script>
 </head>
 <body>
   <!-- TOP GUEST BAR -->
@@ -19,9 +45,8 @@
     </div>
   </div>
 
-  <!-- MAIN APP DASHBOARD -->
+  <!-- MAIN APP -->
   <div id="appScreen" class="app-container has-guest-bar">
-    <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
       <div class="logo">ZB</div>
       <nav>
@@ -52,9 +77,7 @@
       </button>
     </aside>
 
-    <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- TOP BAR WITH MARKET SWITCHER -->
       <header class="topbar">
         <div class="market-switcher-wrap">
           <button id="marketSwitcherBtn" class="market-switcher" type="button">
@@ -89,13 +112,12 @@
             <small id="accountLabel">Demo Account</small>
             <strong id="balanceDisplay">$10000.00</strong>
           </div>
+          <button class="withdraw-btn" id="withdrawBtn" type="button">Withdraw</button>
           <button class="deposit-btn" id="depositBtn" type="button">Deposit</button>
         </div>
       </header>
 
-      <!-- WORKSPACE -->
       <div class="workspace">
-
         <!-- HOME VIEW -->
         <div id="view-home" class="view-panel">
           <section class="chart-panel">
@@ -123,7 +145,7 @@
                 <strong id="panelCurrentPrice">0.00</strong>
               </div>
 
-              <!-- DIGIT STATS (Deriv-style, only in Over/Under) -->
+              <!-- DIGIT STATS -->
               <div class="digit-stats hidden" id="digitStatsPanel">
                 <div class="digit-stats-header">
                   <span>LAST DIGIT STATS (100 ticks)</span>
@@ -136,7 +158,7 @@
                 </div>
               </div>
 
-              <!-- DIGIT OVER/UNDER BARRIER SELECTOR (0-9) -->
+              <!-- DIGIT BARRIER -->
               <div class="input-group hidden" id="digitBarrierGroup">
                 <label>DIGIT BARRIER (0 - 9)</label>
                 <div class="digit-selector" id="digitSelector">
@@ -156,16 +178,12 @@
 
               <div class="trade-grid-2">
                 <div class="input-group">
-                  <label>DURATION</label>
-                  <select id="durationSelect">
-                    <option value="5">5 ticks</option>
-                    <option value="10">10 ticks</option>
-                    <option value="15">15 ticks</option>
-                  </select>
+                  <label>TICKS (1 - 100)</label>
+                  <input type="number" id="durationInput" value="5" min="1" max="100" step="1" />
                 </div>
 
                 <div class="input-group">
-                  <label>STAKE</label>
+                  <label>STAKE (USD)</label>
                   <div class="stake-stepper">
                     <button id="stakeMinus" type="button">&minus;</button>
                     <input type="number" id="stakeInput" value="100" min="1" step="10" />
@@ -174,40 +192,24 @@
                 </div>
               </div>
 
-              <!-- RISE / FALL TRADE BUTTONS -->
               <div id="riseFallBuyRow" class="buy-pair">
                 <button class="buy-option buy-up" id="buyRiseBtn" type="button">
-                  <span class="buy-option-dir">
-                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                    Buy Rise
-                  </span>
+                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg> Buy Rise</span>
                   <small id="buyRisePayout">Payout $197.00</small>
                 </button>
-
                 <button class="buy-option buy-down" id="buyFallBtn" type="button">
-                  <span class="buy-option-dir">
-                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                    Buy Fall
-                  </span>
+                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg> Buy Fall</span>
                   <small id="buyFallPayout">Payout $197.00</small>
                 </button>
               </div>
 
-              <!-- OVER / UNDER TRADE BUTTONS -->
               <div id="overUnderBuyRow" class="buy-pair hidden">
                 <button class="buy-option buy-up" id="buyOverBtn" type="button">
-                  <span class="buy-option-dir">
-                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg>
-                    <span id="buyOverLabel">Buy Over 4</span>
-                  </span>
+                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 2l5 7H1z"/></svg> <span id="buyOverLabel">Buy Over 4</span></span>
                   <small id="buyOverPayout">Payout $0.00</small>
                 </button>
-
                 <button class="buy-option buy-down" id="buyUnderBtn" type="button">
-                  <span class="buy-option-dir">
-                    <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                    <span id="buyUnderLabel">Buy Under 4</span>
-                  </span>
+                  <span class="buy-option-dir"><svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg> <span id="buyUnderLabel">Buy Under 4</span></span>
                   <small id="buyUnderPayout">Payout $0.00</small>
                 </button>
               </div>
@@ -215,118 +217,55 @@
 
             <div class="open-positions">
               <h4>OPEN POSITIONS</h4>
-              <div id="openPositionsList">
-                <p class="empty-msg">No trades yet</p>
-              </div>
+              <div id="openPositionsList"><p class="empty-msg">No trades yet</p></div>
             </div>
           </aside>
         </div>
 
-        <!-- POSITIONS VIEW -->
+        <!-- POSITIONS -->
         <div id="view-positions" class="view-panel page-view hidden">
-          <div class="page-header">
-            <h2>Positions</h2>
-            <p>All your open and closed trades</p>
-          </div>
-          <div class="page-card">
-            <h4>OPEN POSITIONS</h4>
-            <div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div>
-          </div>
-          <div class="page-card">
-            <h4>CLOSED POSITIONS</h4>
-            <div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div>
-          </div>
+          <div class="page-header"><h2>Positions</h2><p>All your open and closed trades</p></div>
+          <div class="page-card"><h4>OPEN POSITIONS</h4><div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div></div>
+          <div class="page-card"><h4>CLOSED POSITIONS</h4><div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div></div>
         </div>
 
-        <!-- REPORTS VIEW -->
+        <!-- REPORTS -->
         <div id="view-reports" class="view-panel page-view hidden">
-          <div class="page-header">
-            <h2>Reports</h2>
-            <p>Performance summary of your trading activity</p>
-          </div>
+          <div class="page-header"><h2>Reports</h2><p>Performance summary of your trading activity</p></div>
           <div class="stats-grid">
-            <div class="stat-card">
-              <span>Total Trades</span>
-              <strong id="reportTotalTrades">0</strong>
-            </div>
-            <div class="stat-card">
-              <span>Won</span>
-              <strong id="reportWon" class="up">0</strong>
-            </div>
-            <div class="stat-card">
-              <span>Lost</span>
-              <strong id="reportLost" class="down">0</strong>
-            </div>
-            <div class="stat-card">
-              <span>Total Payout Won</span>
-              <strong id="reportPayout">$0.00</strong>
-            </div>
+            <div class="stat-card"><span>Total Trades</span><strong id="reportTotalTrades">0</strong></div>
+            <div class="stat-card"><span>Won</span><strong id="reportWon" class="up">0</strong></div>
+            <div class="stat-card"><span>Lost</span><strong id="reportLost" class="down">0</strong></div>
+            <div class="stat-card"><span>Total Payout Won</span><strong id="reportPayout">$0.00</strong></div>
           </div>
-          <div class="page-card">
-            <h4>TRADE HISTORY</h4>
-            <div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div>
-          </div>
+          <div class="page-card"><h4>TRADE HISTORY</h4><div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div></div>
         </div>
 
-        <!-- HELP VIEW -->
+        <!-- HELP -->
         <div id="view-help" class="view-panel page-view hidden">
-          <div class="page-header">
-            <h2>Help Center</h2>
-            <p>Quick guide on how Zuri Binary trading works</p>
-          </div>
-          <div class="page-card help-card">
-            <h4>Rise / Fall</h4>
-            <p>Tap <strong>Buy Rise</strong> if you expect the exit price after your selected number of ticks to be higher than or equal to the entry price. Tap <strong>Buy Fall</strong> if you expect it to be lower.</p>
-          </div>
-          <div class="page-card help-card">
-            <h4>Over / Under (Digits)</h4>
-            <p>Pick a digit barrier from <strong>0 to 9</strong>. <strong>Over</strong> wins if the last digit of the exit tick is greater than your barrier. <strong>Under</strong> wins if the last digit is less than your barrier. Each barrier has its own payout rate (e.g. Over 1 pays less than Over 8).</p>
-          </div>
-          <div class="page-card help-card">
-            <h4>Payout &amp; Duration</h4>
-            <p>Each trade runs for the selected number of ticks (1 tick = 1 second). A winning trade pays your stake plus the profit shown on the button.</p>
-          </div>
-          <div class="page-card help-card">
-            <h4>Demo &amp; Real Accounts</h4>
-            <p>Use the <strong>DEMO</strong> / <strong>REAL</strong> toggle in the top bar to switch accounts. Demo funds are free; Real balance increases when you complete a deposit.</p>
-          </div>
+          <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
+          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Choose <strong>Buy Rise</strong> or <strong>Buy Fall</strong> and pick any number of ticks from 1 to 100.</p></div>
+          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9. Over wins if last digit &gt; barrier. Under wins if last digit &lt; barrier. Payouts differ per barrier.</p></div>
+          <div class="page-card help-card"><h4>Deposits</h4><p>Deposit from $3 to $1000 USD via M-Pesa. Rate: 1 USD = 127 KES.</p></div>
+          <div class="page-card help-card"><h4>Withdrawals</h4><p>Request withdrawal from your REAL balance to M-Pesa. Minimum $3. Requests are processed manually.</p></div>
         </div>
 
-        <!-- SETTINGS VIEW -->
+        <!-- SETTINGS -->
         <div id="view-settings" class="view-panel page-view hidden">
-          <div class="page-header">
-            <h2>Settings</h2>
-            <p>Manage your account preferences</p>
-          </div>
+          <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
           <div class="page-card settings-card">
+            <div class="settings-row"><div><strong>Account Email</strong><small id="settingsEmail">Not signed in</small></div></div>
+            <div class="settings-row"><div><strong>Phone Number</strong><small id="settingsPhone">-</small></div></div>
             <div class="settings-row">
-              <div>
-                <strong>Account Email</strong>
-                <small id="settingsEmail">Not signed in</small>
-              </div>
+              <div><strong>Default Account</strong><small>Choose which account opens first</small></div>
+              <select id="defaultAccountSelect"><option value="DEMO">Demo</option><option value="REAL">Real</option></select>
             </div>
             <div class="settings-row">
-              <div>
-                <strong>Default Account</strong>
-                <small>Choose which account opens first</small>
-              </div>
-              <select id="defaultAccountSelect">
-                <option value="DEMO">Demo</option>
-                <option value="REAL">Real</option>
-              </select>
-            </div>
-            <div class="settings-row">
-              <div>
-                <strong>Default Stake</strong>
-                <small>Used when you open the dashboard</small>
-              </div>
+              <div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div>
               <input type="number" id="defaultStakeInput" min="1" step="10" value="100" />
             </div>
             <div class="settings-row">
-              <div>
-                <strong>Show Payout Confirmation</strong>
-                <small>Confirm before placing a trade</small>
-              </div>
+              <div><strong>Show Payout Confirmation</strong><small>Confirm before placing a trade</small></div>
               <input type="checkbox" id="confirmTradeToggle" />
             </div>
             <div class="settings-actions">
@@ -336,12 +275,11 @@
             <p id="settingsStatus" class="settings-status"></p>
           </div>
         </div>
-
       </div>
     </div>
   </div>
 
-  <!-- PROFESSIONAL AUTH MODAL -->
+  <!-- AUTH MODAL -->
   <div class="modal hidden" id="authModal">
     <div class="modal-content auth-modal-content">
       <button class="modal-close" id="closeAuthModal" aria-label="Close" type="button">&times;</button>
@@ -354,13 +292,20 @@
         <input type="email" id="authEmail" placeholder="you@example.com" autocomplete="email" />
       </div>
 
+      <div class="auth-field" id="authPhoneField">
+        <label>Phone Number (M-Pesa)</label>
+        <input type="tel" id="authPhone" placeholder="2547XXXXXXXX" />
+      </div>
+
       <div class="auth-field">
         <label>Password</label>
-        <input type="password" id="authPassword" placeholder="Minimum 6 characters" autocomplete="current-password" />
+        <div class="password-wrap">
+          <input type="password" id="authPassword" placeholder="Minimum 6 characters" autocomplete="current-password" />
+          <button type="button" class="toggle-pass-btn" id="togglePasswordBtn">Show</button>
+        </div>
       </div>
 
       <p id="authError" class="auth-error hidden"></p>
-
       <button id="authSubmitBtn" class="buy-btn auth-submit" type="button">Sign In</button>
 
       <p class="auth-switch">
@@ -370,20 +315,39 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL -->
+  <!-- DEPOSIT MODAL (USD $3 - $1000, auto KES conversion) -->
   <div class="modal hidden" id="depositModal">
     <div class="modal-content">
       <button class="modal-close" id="closeDepositModal" aria-label="Close" type="button">&times;</button>
       <h3>Deposit via M-Pesa</h3>
-      <p class="modal-note">Enter amount in KES and your M-Pesa number. You will receive a PIN prompt on your phone.</p>
-      <label>Amount (KES)</label>
-      <input type="number" id="depositAmount" value="100" min="10" />
+      <p class="modal-note">Enter amount in USD ($3 – $1000). Rate: 1 USD = 127 KES.</p>
+      <label>Amount (USD)</label>
+      <input type="number" id="depositAmount" value="10" min="3" max="1000" step="1" />
+      <p class="modal-note" id="depositKesPreview">You will pay KES 1,270</p>
       <label>M-Pesa Phone Number</label>
       <input type="tel" id="depositPhone" placeholder="2547XXXXXXXX" />
       <p id="depositStatusMsg" class="modal-note"></p>
       <div class="modal-actions">
         <button id="cancelDeposit" type="button">Cancel</button>
         <button id="confirmDeposit" class="buy-btn" type="button">Send M-Pesa Prompt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WITHDRAWAL MODAL -->
+  <div class="modal hidden" id="withdrawModal">
+    <div class="modal-content">
+      <button class="modal-close" id="closeWithdrawModal" aria-label="Close" type="button">&times;</button>
+      <h3>Withdraw to M-Pesa</h3>
+      <p class="modal-note">Minimum withdrawal is $3. Requests are processed manually.</p>
+      <label>Amount (USD)</label>
+      <input type="number" id="withdrawAmount" value="5" min="3" step="1" />
+      <label>M-Pesa Phone Number</label>
+      <input type="tel" id="withdrawPhone" placeholder="2547XXXXXXXX" />
+      <p id="withdrawStatusMsg" class="modal-note"></p>
+      <div class="modal-actions">
+        <button id="cancelWithdraw" type="button">Cancel</button>
+        <button id="confirmWithdraw" class="buy-btn" type="button">Request Withdrawal</button>
       </div>
     </div>
   </div>
