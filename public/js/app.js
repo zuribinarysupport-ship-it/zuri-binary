@@ -1,4 +1,4 @@
-// Zuri Binary - Dashboard Controller (Persistent Login + 1s Candles + Mobile Market Toggle)
+// Zuri Binary - Dashboard Controller (Persistent Login + 1s Candles + Mobile Market Tabs)
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -332,7 +332,6 @@
 
     const overRate = getOverPayoutRate(state.barrierDigit);
     const underRate = getUnderPayoutRate(state.barrierDigit);
-
     if (overRate <= 0) { el.buyOverPayout.textContent = 'Cannot win'; el.buyOverBtn.disabled = true; }
     else { el.buyOverPayout.textContent = 'Payout ' + fmtMoney(calcPayout(overRate, stake)); el.buyOverBtn.disabled = busy; }
     if (underRate <= 0) { el.buyUnderPayout.textContent = 'Cannot win'; el.buyUnderBtn.disabled = true; }
@@ -484,7 +483,6 @@
     }
   }
 
-  // Chart with 1-second candles
   const TF_SECONDS = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
   function buildCandles() {
     const bucketSec = TF_SECONDS[state.timeframe] || 1;
@@ -912,7 +910,6 @@
 
     ZuriAPI.onWSEvent(handleWSEvent);
 
-    // PERSISTENT LOGIN: only clear token if server explicitly returns 401/403
     if (state.token) {
       try {
         const user = await ZuriAPI.me();
@@ -928,7 +925,6 @@
           ZuriAPI.setToken(null);
           state.token = null;
         } else {
-          // Transient network error — stay logged in, show guest UI temporarily
           showToast('Connection issue — retrying login', 'info');
           setTimeout(async () => {
             try {
