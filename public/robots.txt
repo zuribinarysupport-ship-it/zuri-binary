@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zuri-binary.onrender.com/sitemap.xml
