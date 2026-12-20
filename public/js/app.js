@@ -1,8 +1,17 @@
-// Zuri Binary - Full Dashboard Controller (Guest + Auth + Trading + Positions + Reports + Settings)
+// Zuri Binary - Full Dashboard Controller (Market Switcher + Separate Buy Options + Per-Direction Payouts)
 
 (() => {
-  const PAYOUT_RATE = 0.97;
   const $ = (id) => document.getElementById(id);
+
+  // Base payout multipliers (1 + profit rate)
+  // Rise/Fall: 97% profit on both sides
+  // Over/Under: slightly different per side, similar to Deriv style
+  const PAYOUTS = {
+    RISE: 0.97,
+    FALL: 0.97,
+    OVER: 0.86,
+    UNDER: 0.98,
+  };
 
   const state = {
     token: ZuriAPI.getToken(),
@@ -35,18 +44,20 @@
     logoutBtn: $('logoutBtn'),
     logoutLabel: $('logoutLabel'),
 
+    marketSwitcherBtn: $('marketSwitcherBtn'),
+    marketDropdown: $('marketDropdown'),
+    activeMarketName: $('activeMarketName'),
+
     demoBtn: $('demoBtn'),
     realBtn: $('realBtn'),
     accountLabel: $('accountLabel'),
     balanceDisplay: $('balanceDisplay'),
     depositBtn: $('depositBtn'),
 
-    marketSubtitle: $('marketSubtitle'),
     formTitle: $('formTitle'),
     panelCurrentPrice: $('panelCurrentPrice'),
     currentPriceBadge: $('currentPriceBadge'),
 
-    contractGrid: $('contractGrid'),
     barrierGroup: $('barrierGroup'),
     barrierInput: $('barrierInput'),
 
@@ -54,12 +65,21 @@
     stakeInput: $('stakeInput'),
     stakeMinus: $('stakeMinus'),
     stakePlus: $('stakePlus'),
-    payoutDisplay: $('payoutDisplay'),
-    buyBtn: $('buyBtn'),
-    buyBtnLabel: $('buyBtnLabel'),
-    buyBtnPayout: $('buyBtnPayout'),
-    openPositionsList: $('openPositionsList'),
 
+    riseFallBuyRow: $('riseFallBuyRow'),
+    overUnderBuyRow: $('overUnderBuyRow'),
+
+    buyRiseBtn: $('buyRiseBtn'),
+    buyRisePayout: $('buyRisePayout'),
+    buyFallBtn: $('buyFallBtn'),
+    buyFallPayout: $('buyFallPayout'),
+
+    buyOverBtn: $('buyOverBtn'),
+    buyOverPayout: $('buyOverPayout'),
+    buyUnderBtn: $('buyUnderBtn'),
+    buyUnderPayout: $('buyUnderPayout'),
+
+    openPositionsList: $('openPositionsList'),
     allOpenPositionsList: $('allOpenPositionsList'),
     closedPositionsList: $('closedPositionsList'),
 
@@ -100,40 +120,45 @@
 
   const ctx = el.canvas.getContext('2d');
 
-  // ---------- Helpers ----------
   function fmtMoney(n) {
     return '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
+  function currentBalance() { return state.balances[state.accountType] || 0; }
+  function setBalance(accountType, value) { state.balances[accountType] = +Number(value).toFixed(2); }
 
-  function currentBalance() {
-    return state.balances[state.accountType] || 0;
+  function calcPayout(direction, stake) {
+    const rate = PAYOUTS[direction] != null ? PAYOUTS[direction] : 0.97;
+    return +(stake * (1 + rate)).toFixed(2);
   }
 
-  function setBalance(accountType, value) {
-    state.balances[accountType] = +Number(value).toFixed(2);
-  }
-
-  // ---------- View switching ----------
   function switchView(view) {
     state.activeView = view;
-
     document.querySelectorAll('.nav-btn[data-view]').forEach((b) => {
       b.classList.toggle('active', b.dataset.view === view);
     });
-
-    const views = ['home', 'positions', 'reports', 'help', 'settings'];
-    views.forEach((v) => {
+    ['home', 'positions', 'reports', 'help', 'settings'].forEach((v) => {
       const panel = document.getElementById('view-' + v);
       if (panel) panel.classList.toggle('hidden', v !== view);
     });
-
     if (view === 'positions') renderPositionsView();
-    if (view === 'reports') renderReportsView();
-    if (view === 'settings') renderSettingsView();
-    if (view === 'home') {
-      resizeCanvas();
-      drawChart();
+    if (view === 'reports') {
+      refreshClosedTrades().then(renderReportsView);
     }
+    if (view === 'settings') renderSettingsView();
+    if (view === 'home') { resizeCanvas(); drawChart(); }
+  }
+
+  // ---------- Market Dropdown ----------
+  function toggleMarketDropdown(open) {
+    const shouldOpen = open !== undefined ? open : el.marketDropdown.classList.contains('hidden');
+    el.marketDropdown.classList.toggle('hidden', !shouldOpen);
+  }
+
+  function setMarket(market) {
+    state.market = market;
+    state.direction = market === 'RISE_FALL' ? 'RISE' : 'OVER';
+    toggleMarketDropdown(false);
+    renderMarketUI();
   }
 
   // ---------- Auth Modal ----------
@@ -143,12 +168,10 @@
     el.authModal.classList.remove('hidden');
     setTimeout(() => el.authEmail.focus(), 50);
   }
-
   function closeAuthModal() {
     el.authModal.classList.add('hidden');
     el.authError.classList.add('hidden');
   }
-
   function renderAuthMode() {
     if (state.authMode === 'login') {
       el.authTitle.textContent = 'Welcome back';
@@ -165,7 +188,6 @@
     }
     el.authError.classList.add('hidden');
   }
-
   function showAuthError(msg) {
     el.authError.textContent = msg;
     el.authError.classList.remove('hidden');
@@ -174,26 +196,16 @@
   async function handleAuthSubmit() {
     const email = el.authEmail.value.trim();
     const password = el.authPassword.value;
-
-    if (!email || !password) {
-      showAuthError('Please enter email and password');
-      return;
-    }
-    if (password.length < 6) {
-      showAuthError('Password must be at least 6 characters');
-      return;
-    }
+    if (!email || !password) { showAuthError('Please enter email and password'); return; }
+    if (password.length < 6) { showAuthError('Password must be at least 6 characters'); return; }
 
     el.authSubmitBtn.disabled = true;
     el.authError.classList.add('hidden');
 
     try {
-      let res;
-      if (state.authMode === 'login') {
-        res = await ZuriAPI.login(email, password);
-      } else {
-        res = await ZuriAPI.register(email, password);
-      }
+      const res = state.authMode === 'login'
+        ? await ZuriAPI.login(email, password)
+        : await ZuriAPI.register(email, password);
 
       ZuriAPI.setToken(res.token);
       state.token = res.token;
@@ -220,19 +232,18 @@
     el.logoutLabel.textContent = 'Log out';
     state.accountType = localStorage.getItem('zb_default_account') || 'DEMO';
     renderBalance();
-    renderContractUI();
+    renderMarketUI();
     resizeCanvas();
     drawChart();
 
+    stopGuestFeed();
     ZuriAPI.connectWS();
 
     try {
       const open = await ZuriAPI.getOpenTrades();
       state.openTrades = open || [];
       renderOpenPositions();
-    } catch { /* ignore */ }
-
-    refreshClosedTrades();
+    } catch {}
   }
 
   function onLoggedOut() {
@@ -263,19 +274,14 @@
   async function refreshClosedTrades() {
     if (state.isGuest) {
       state.closedTrades = [];
-      renderPositionsView();
-      renderReportsView();
       return;
     }
     try {
       const hist = await ZuriAPI.getTradeHistory();
       state.closedTrades = hist || [];
-      renderPositionsView();
-      renderReportsView();
-    } catch { /* ignore */ }
+    } catch {}
   }
 
-  // ---------- Balance / Header ----------
   function renderBalance() {
     el.accountLabel.textContent = state.accountType === 'DEMO' ? 'Demo Account' : 'Real Account';
     el.balanceDisplay.textContent = fmtMoney(currentBalance());
@@ -283,35 +289,35 @@
     el.realBtn.classList.toggle('active', state.accountType === 'REAL');
   }
 
-  // ---------- Trade Panel (2 immediate option cards) ----------
-  function renderContractUI() {
-    // Highlight active market card
-    document.querySelectorAll('.contract-card').forEach((card) => {
-      card.classList.toggle('active', card.dataset.market === state.market);
-    });
+  // ---------- Market + Trade UI ----------
+  function renderMarketUI() {
+    const isRF = state.market === 'RISE_FALL';
 
-    // Highlight active option button
-    document.querySelectorAll('.contract-option').forEach((btn) => {
-      const isActive = btn.dataset.market === state.market && btn.dataset.dir === state.direction;
-      btn.classList.toggle('active', isActive);
+    el.activeMarketName.textContent = isRF ? 'Rise/Fall' : 'Over/Under';
+    el.formTitle.textContent = isRF ? 'Rise / Fall' : 'Over / Under';
+
+    // Dropdown active state
+    document.querySelectorAll('.market-option').forEach((opt) => {
+      opt.classList.toggle('active', opt.dataset.market === state.market);
     });
 
     // Barrier only for Over/Under
-    el.barrierGroup.classList.toggle('hidden', state.market !== 'OVER_UNDER');
+    el.barrierGroup.classList.toggle('hidden', isRF);
 
-    renderBuyButton();
+    // Show correct buy row
+    el.riseFallBuyRow.classList.toggle('hidden', !isRF);
+    el.overUnderBuyRow.classList.toggle('hidden', isRF);
+
+    renderPayouts();
   }
 
-  function renderBuyButton() {
-    const payout = +(state.stake * (1 + PAYOUT_RATE)).toFixed(2);
-    el.payoutDisplay.textContent = fmtMoney(payout);
-    el.buyBtnPayout.textContent = 'Payout ' + fmtMoney(payout);
+  function renderPayouts() {
+    const stake = state.stake || 0;
 
-    const labelMap = { RISE: 'Buy Rise', FALL: 'Buy Fall', OVER: 'Buy Over', UNDER: 'Buy Under' };
-    el.buyBtnLabel.textContent = labelMap[state.direction];
-
-    const isDown = state.direction === 'FALL' || state.direction === 'UNDER';
-    el.buyBtn.classList.toggle('fall', isDown);
+    el.buyRisePayout.textContent = 'Payout ' + fmtMoney(calcPayout('RISE', stake));
+    el.buyFallPayout.textContent = 'Payout ' + fmtMoney(calcPayout('FALL', stake));
+    el.buyOverPayout.textContent = 'Payout ' + fmtMoney(calcPayout('OVER', stake));
+    el.buyUnderPayout.textContent = 'Payout ' + fmtMoney(calcPayout('UNDER', stake));
   }
 
   // ---------- Open Positions ----------
@@ -320,23 +326,18 @@
       el.openPositionsList.innerHTML = '<p class="empty-msg">No trades yet</p>';
       return;
     }
-
     el.openPositionsList.innerHTML = '';
-    state.openTrades.forEach((t) => {
-      el.openPositionsList.appendChild(buildOpenTradeNode(t, true));
-    });
+    state.openTrades.forEach((t) => el.openPositionsList.appendChild(buildOpenTradeNode(t, true)));
   }
 
   function buildOpenTradeNode(t, compact) {
     const div = document.createElement('div');
     div.className = 'position-item';
-
     const settleAt = t.settle_at_tick || t.settleAtTick || 0;
     const remaining = Math.max(0, settleAt - state.tickCount);
     const dir = t.direction;
     const isDown = dir === 'FALL' || dir === 'UNDER';
     const marketLabel = t.market === 'RISE_FALL' ? 'Rise/Fall' : 'Over/Under';
-
     div.innerHTML = `
       <div class="pos-left">
         <span class="pos-dir ${isDown ? 'down' : 'up'}">${dir} &middot; ${marketLabel}</span>
@@ -348,16 +349,13 @@
   }
 
   function renderPositionsView() {
-    if (!state.openTrades.length) {
-      el.allOpenPositionsList.innerHTML = '<p class="empty-msg">No open positions</p>';
-    } else {
+    if (!state.openTrades.length) el.allOpenPositionsList.innerHTML = '<p class="empty-msg">No open positions</p>';
+    else {
       el.allOpenPositionsList.innerHTML = '';
       state.openTrades.forEach((t) => el.allOpenPositionsList.appendChild(buildOpenTradeNode(t, false)));
     }
-
-    if (!state.closedTrades.length) {
-      el.closedPositionsList.innerHTML = '<p class="empty-msg">No closed positions yet</p>';
-    } else {
+    if (!state.closedTrades.length) el.closedPositionsList.innerHTML = '<p class="empty-msg">No closed positions yet</p>';
+    else {
       el.closedPositionsList.innerHTML = '';
       state.closedTrades.forEach((t) => el.closedPositionsList.appendChild(buildClosedTradeNode(t)));
     }
@@ -366,13 +364,11 @@
   function buildClosedTradeNode(t) {
     const div = document.createElement('div');
     div.className = 'history-row';
-
     const dir = t.direction;
     const isDown = dir === 'FALL' || dir === 'UNDER';
     const marketLabel = t.market === 'RISE_FALL' ? 'Rise/Fall' : 'Over/Under';
     const won = t.status === 'WON';
     const pnl = won ? `+${fmtMoney(t.payout)}` : `-${fmtMoney(t.stake)}`;
-
     div.innerHTML = `
       <div class="h-left">
         <span class="h-dir ${isDown ? 'down' : 'up'}">${dir} &middot; ${marketLabel}</span>
@@ -425,7 +421,7 @@
     state.confirmBeforeTrade = confirm;
     state.stake = stake;
     el.stakeInput.value = stake;
-    renderBuyButton();
+    renderPayouts();
 
     el.settingsStatus.textContent = 'Settings saved.';
     setTimeout(() => {
@@ -627,15 +623,22 @@
     }, 1000);
   }
 
+  function stopGuestFeed() {
+    if (startGuestFeed._timer) {
+      clearInterval(startGuestFeed._timer);
+      startGuestFeed._timer = null;
+    }
+  }
+
   // ---------- WebSocket Events ----------
   function handleWSEvent(msg) {
     if (msg.type === 'tick') {
-      const tick = msg.data;
+      const tick = msg.data || { price: msg.price, tick: msg.tick, time: msg.time || Date.now() };
       state.tickCount = tick.tick;
       state.history.push(tick);
       if (state.history.length > 3600) state.history.shift();
 
-      el.panelCurrentPrice.textContent = tick.price.toFixed(2);
+      el.panelCurrentPrice.textContent = Number(tick.price).toFixed(2);
       drawChart();
       renderOpenPositions();
       if (state.activeView === 'positions') renderPositionsView();
@@ -644,7 +647,7 @@
       if (state.history.length) {
         const last = state.history[state.history.length - 1];
         state.tickCount = last.tick;
-        el.panelCurrentPrice.textContent = last.price.toFixed(2);
+        el.panelCurrentPrice.textContent = Number(last.price).toFixed(2);
       }
       drawChart();
     } else if (msg.type === 'settlement') {
@@ -670,6 +673,49 @@
     }
   }
 
+  // ---------- Place Trade ----------
+  async function placeTrade(direction) {
+    if (state.isGuest) {
+      openAuthModal('register');
+      return;
+    }
+    if (state.placingTrade) return;
+    if (state.stake < 1) { alert('Minimum stake is $1'); return; }
+    if (state.stake > currentBalance()) {
+      alert('Insufficient balance on ' + state.accountType + ' account');
+      return;
+    }
+    if (state.confirmBeforeTrade) {
+      if (!confirm(`Confirm ${direction} trade with stake ${fmtMoney(state.stake)}?`)) return;
+    }
+
+    state.placingTrade = true;
+    const buttons = [el.buyRiseBtn, el.buyFallBtn, el.buyOverBtn, el.buyUnderBtn];
+    buttons.forEach((b) => { if (b) b.disabled = true; });
+
+    try {
+      const res = await ZuriAPI.placeTrade({
+        account_type: state.accountType,
+        market: state.market,
+        direction,
+        stake: state.stake,
+        duration_ticks: state.durationTicks,
+        barrier: state.market === 'OVER_UNDER' ? state.barrier : null,
+      });
+
+      setBalance(state.accountType, res.newBalance);
+      renderBalance();
+      state.openTrades = [res.trade, ...state.openTrades];
+      renderOpenPositions();
+      if (state.activeView === 'positions') renderPositionsView();
+    } catch (err) {
+      alert(err.message || 'Trade failed');
+    } finally {
+      state.placingTrade = false;
+      buttons.forEach((b) => { if (b) b.disabled = false; });
+    }
+  }
+
   // ---------- Events ----------
   function bindEvents() {
     el.openLoginBtn.addEventListener('click', () => openAuthModal('login'));
@@ -688,6 +734,16 @@
       renderAuthMode();
     });
 
+    // Market switcher
+    el.marketSwitcherBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMarketDropdown();
+    });
+    document.querySelectorAll('.market-option').forEach((opt) => {
+      opt.addEventListener('click', () => setMarket(opt.dataset.market));
+    });
+    document.addEventListener('click', () => toggleMarketDropdown(false));
+
     el.demoBtn.addEventListener('click', () => { state.accountType = 'DEMO'; renderBalance(); });
     el.realBtn.addEventListener('click', () => { state.accountType = 'REAL'; renderBalance(); });
 
@@ -699,15 +755,6 @@
     el.closeDepositModal.addEventListener('click', () => el.depositModal.classList.add('hidden'));
     el.cancelDeposit.addEventListener('click', () => el.depositModal.classList.add('hidden'));
 
-    // Immediate contract option buttons
-    document.querySelectorAll('.contract-option').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.market = btn.dataset.market;
-        state.direction = btn.dataset.dir;
-        renderContractUI();
-      });
-    });
-
     el.barrierInput.addEventListener('input', () => {
       state.barrier = parseFloat(el.barrierInput.value) || 1000;
     });
@@ -718,59 +765,23 @@
 
     el.stakeInput.addEventListener('input', () => {
       state.stake = parseFloat(el.stakeInput.value) || 0;
-      renderBuyButton();
+      renderPayouts();
     });
     el.stakeMinus.addEventListener('click', () => {
       state.stake = Math.max(1, (state.stake || 0) - 10);
       el.stakeInput.value = state.stake;
-      renderBuyButton();
+      renderPayouts();
     });
     el.stakePlus.addEventListener('click', () => {
       state.stake = (state.stake || 0) + 10;
       el.stakeInput.value = state.stake;
-      renderBuyButton();
+      renderPayouts();
     });
 
-    el.buyBtn.addEventListener('click', async () => {
-      if (state.isGuest) {
-        openAuthModal('register');
-        return;
-      }
-      if (state.placingTrade) return;
-      if (state.stake < 1) { alert('Minimum stake is $1'); return; }
-      if (state.stake > currentBalance()) {
-        alert('Insufficient balance on ' + state.accountType + ' account');
-        return;
-      }
-      if (state.confirmBeforeTrade) {
-        if (!confirm(`Confirm ${state.direction} trade with stake ${fmtMoney(state.stake)}?`)) return;
-      }
-
-      state.placingTrade = true;
-      el.buyBtn.disabled = true;
-
-      try {
-        const res = await ZuriAPI.placeTrade({
-          account_type: state.accountType,
-          market: state.market,
-          direction: state.direction,
-          stake: state.stake,
-          duration_ticks: state.durationTicks,
-          barrier: state.market === 'OVER_UNDER' ? state.barrier : null,
-        });
-
-        setBalance(state.accountType, res.newBalance);
-        renderBalance();
-        state.openTrades = [res.trade, ...state.openTrades];
-        renderOpenPositions();
-        if (state.activeView === 'positions') renderPositionsView();
-      } catch (err) {
-        alert(err.message || 'Trade failed');
-      } finally {
-        state.placingTrade = false;
-        el.buyBtn.disabled = false;
-      }
-    });
+    el.buyRiseBtn.addEventListener('click', () => placeTrade('RISE'));
+    el.buyFallBtn.addEventListener('click', () => placeTrade('FALL'));
+    el.buyOverBtn.addEventListener('click', () => placeTrade('OVER'));
+    el.buyUnderBtn.addEventListener('click', () => placeTrade('UNDER'));
 
     document.querySelectorAll('.tf').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -817,7 +828,7 @@
   async function init() {
     bindEvents();
     renderBalance();
-    renderContractUI();
+    renderMarketUI();
     resizeCanvas();
     el.stakeInput.value = state.stake;
 
