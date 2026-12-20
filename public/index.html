@@ -62,7 +62,7 @@
 
     <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- DERIV-STYLE TOPBAR -->
+      <!-- TOPBAR -->
       <header class="topbar">
         <div class="brand-block">
           <div class="brand-logo">ZB</div>
@@ -82,6 +82,10 @@
           </div>
           <button class="withdraw-btn" id="withdrawBtn" type="button">Withdraw</button>
           <button class="deposit-btn" id="depositBtn" type="button">Deposit</button>
+          <!-- Mobile Menu Button -->
+          <button class="mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Menu">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
         </div>
       </header>
 
@@ -89,7 +93,6 @@
         <!-- HOME / TRADE VIEW -->
         <div id="view-home" class="view-panel">
           <section class="chart-panel">
-            <!-- DERIV-STYLE MARKET ROW -->
             <div class="market-row">
               <button class="quick-plus-btn" id="quickPlusBtn" type="button" aria-label="Markets">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -133,9 +136,7 @@
             </div>
           </section>
 
-          <!-- DERIV-STYLE TRADE SHEET -->
           <aside class="trade-panel">
-            <!-- DIGIT BARRIER (Over/Under only) -->
             <div class="digit-barrier-wrap hidden" id="digitBarrierGroup">
               <div class="digit-selector" id="digitSelector">
                 <button class="digit-btn" data-digit="0" type="button">0</button>
@@ -152,7 +153,6 @@
               <small id="barrierHint" class="barrier-hint">Select digit 0 - 9</small>
             </div>
 
-            <!-- COMPACT DIGIT STATS (Over/Under) -->
             <div class="digit-stats hidden" id="digitStatsPanel">
               <div class="digit-stats-header">
                 <span>Last digit stats</span>
@@ -165,7 +165,6 @@
               </div>
             </div>
 
-            <!-- 3 COMPACT BOXES -->
             <div class="deriv-input-row">
               <div class="deriv-box">
                 <label>Duration</label>
@@ -191,7 +190,6 @@
               </div>
             </div>
 
-            <!-- TWO TRADE BUTTONS SIDE BY SIDE -->
             <div class="trade-btn-row" id="riseFallButtons">
               <button class="trade-side-btn up" id="buyRiseBtn" type="button">
                 <span class="tsb-title">
@@ -226,21 +224,22 @@
               </button>
             </div>
 
-            <div class="open-positions">
+            <!-- DESKTOP ONLY: open positions at bottom of trade panel -->
+            <div class="open-positions desktop-only-positions">
               <h4>OPEN POSITIONS</h4>
               <div id="openPositionsList"><p class="empty-msg">No trades yet</p></div>
             </div>
           </aside>
         </div>
 
-        <!-- POSITIONS -->
+        <!-- POSITIONS VIEW -->
         <div id="view-positions" class="view-panel page-view hidden">
           <div class="page-header"><h2>Positions</h2><p>All your open and closed trades</p></div>
           <div class="page-card"><h4>OPEN POSITIONS</h4><div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div></div>
           <div class="page-card"><h4>CLOSED POSITIONS</h4><div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div></div>
         </div>
 
-        <!-- REPORTS -->
+        <!-- REPORTS VIEW -->
         <div id="view-reports" class="view-panel page-view hidden">
           <div class="page-header"><h2>Reports</h2><p>Performance summary of your trading activity</p></div>
           <div class="stats-grid">
@@ -252,7 +251,7 @@
           <div class="page-card"><h4>TRADE HISTORY</h4><div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div></div>
         </div>
 
-        <!-- HELP -->
+        <!-- HELP VIEW -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
           <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Buy Fall</strong>, choose ticks 1–100 and stake.</p></div>
@@ -260,7 +259,7 @@
           <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3 from Real balance.</p></div>
         </div>
 
-        <!-- SETTINGS -->
+        <!-- SETTINGS VIEW -->
         <div id="view-settings" class="view-panel page-view hidden">
           <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
           <div class="page-card settings-card">
@@ -278,6 +277,56 @@
       </div>
     </div>
   </div>
+
+  <!-- MOBILE MENU DRAWER -->
+  <div class="drawer-backdrop hidden" id="menuBackdrop"></div>
+  <aside class="mobile-drawer hidden" id="mobileMenuDrawer">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <div class="mini-logo">ZB</div>
+        <div>
+          <strong>Zuri Binary</strong>
+          <small id="drawerAccountLabel">Demo account</small>
+        </div>
+      </div>
+      <button class="drawer-close" id="closeMenuBtn" type="button" aria-label="Close">&times;</button>
+    </div>
+
+    <div class="drawer-balance">
+      <small>Balance</small>
+      <strong id="drawerBalanceDisplay">$10,000.00</strong>
+    </div>
+
+    <div class="drawer-actions">
+      <button class="drawer-primary" id="drawerDepositBtn" type="button">Deposit</button>
+      <button class="drawer-secondary" id="drawerWithdrawBtn" type="button">Withdraw</button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="drawer-link" data-drawer-view="positions" type="button">
+        <span>Open Positions</span>
+        <span>&rsaquo;</span>
+      </button>
+      <button class="drawer-link" data-drawer-view="reports" type="button">
+        <span>Reports</span>
+        <span>&rsaquo;</span>
+      </button>
+      <button class="drawer-link" data-drawer-view="settings" type="button">
+        <span>Settings</span>
+        <span>&rsaquo;</span>
+      </button>
+      <button class="drawer-link" data-drawer-view="help" type="button">
+        <span>Help Center</span>
+        <span>&rsaquo;</span>
+      </button>
+      <button class="drawer-link drawer-logout" id="drawerLogoutBtn" type="button">
+        <span id="drawerLogoutLabel">Log in</span>
+        <span>&rsaquo;</span>
+      </button>
+    </nav>
+
+    <p class="drawer-foot">Synthetic index trading simulator. Trade responsibly.</p>
+  </aside>
 
   <!-- AUTH MODAL -->
   <div class="modal hidden" id="authModal">
