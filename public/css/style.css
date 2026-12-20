@@ -353,4 +353,19 @@ body { background: #ffffff; color: #1a1a1a; overflow: hidden; -webkit-font-smoot
   .sidebar .logo { display: none; }
   .sidebar nav { flex-direction: row; justify-content: space-around; width: 100%; gap: 0; flex: 1; }
   .nav-btn { width: auto; flex: 1; padding: 4px 1px; font-size: 9px; gap: 2px; border-radius: 6px; }
-  .nav-btn sv
+  .nav-btn svg { width: 17px; height: 17px; }
+  .nav-btn label { font-size: 8.5px; font-weight: 600; }
+  .nav-btn.logout { margin-top: 0; }
+  .sidebar nav .nav-btn[data-view="help"],
+  .sidebar nav .nav-btn[data-view="settings"] { display: flex; }
+}
+
+@media (max-width: 380px) {
+  .chart-panel { height: 27vh; min-height: 180px; max-height: 230px; }
+  .digit-btn { height: 27px; font-size: 10.5px; }
+  .digit-bars { height: 46px; }
+  .digit-bar-track { height: 26px; }
+  .buy-option { padding: 9px 3px; }
+  .buy-option-dir { font-size: 11.5px; }
+  .balance-info strong { font-size: 12px; }
+}
