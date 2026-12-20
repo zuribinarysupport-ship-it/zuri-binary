@@ -123,6 +123,19 @@
                 <strong id="panelCurrentPrice">0.00</strong>
               </div>
 
+              <!-- DIGIT STATS (Deriv-style, only in Over/Under) -->
+              <div class="digit-stats hidden" id="digitStatsPanel">
+                <div class="digit-stats-header">
+                  <span>LAST DIGIT STATS (100 ticks)</span>
+                  <span class="current-digit-pill">Current: <strong id="currentDigitValue">-</strong></span>
+                </div>
+                <div class="digit-bars" id="digitBars"></div>
+                <div class="digit-extremes">
+                  <span class="ext-most">Most: <strong id="mostDigitText">-</strong></span>
+                  <span class="ext-least">Least: <strong id="leastDigitText">-</strong></span>
+                </div>
+              </div>
+
               <!-- DIGIT OVER/UNDER BARRIER SELECTOR (0-9) -->
               <div class="input-group hidden" id="digitBarrierGroup">
                 <label>DIGIT BARRIER (0 - 9)</label>
@@ -180,7 +193,7 @@
                 </button>
               </div>
 
-              <!-- OVER / UNDER TRADE BUTTONS (Dynamic Deriv Digit Payouts) -->
+              <!-- OVER / UNDER TRADE BUTTONS -->
               <div id="overUnderBuyRow" class="buy-pair hidden">
                 <button class="buy-option buy-up" id="buyOverBtn" type="button">
                   <span class="buy-option-dir">
@@ -357,7 +370,7 @@
     </div>
   </div>
 
-   <!-- DEPOSIT MODAL -->
+  <!-- DEPOSIT MODAL -->
   <div class="modal hidden" id="depositModal">
     <div class="modal-content">
       <button class="modal-close" id="closeDepositModal" aria-label="Close" type="button">&times;</button>
