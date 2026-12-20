@@ -1,4 +1,4 @@
-// Zuri Binary - Dashboard Controller (Buy/Sell + History + Referral + Toasts + Offline)
+// Zuri Binary - Dashboard Controller (Buy/Sell + Early Close + Dark Mode)
 
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -45,8 +45,7 @@
     appScreen: $('appScreen'), logoutBtn: $('logoutBtn'), logoutLabel: $('logoutLabel'),
     accountSwitcherBtn: $('accountSwitcherBtn'),
     demoBtn: $('demoBtn'), realBtn: $('realBtn'), accountLabel: $('accountLabel'), balanceDisplay: $('balanceDisplay'),
-    depositBtn: $('depositBtn'), withdrawBtn: $('withdrawBtn'),
-    quickPlusBtn: $('quickPlusBtn'),
+    depositBtn: $('depositBtn'), withdrawBtn: $('withdrawBtn'), quickPlusBtn: $('quickPlusBtn'),
     marketSwitcherBtn: $('marketSwitcherBtn'), marketDropdown: $('marketDropdown'), activeMarketName: $('activeMarketName'),
     panelCurrentPrice: $('panelCurrentPrice'), currentPriceBadge: $('currentPriceBadge'),
 
@@ -69,6 +68,7 @@
     settingsEmail: $('settingsEmail'), settingsPhone: $('settingsPhone'),
     defaultStakeInput: $('defaultStakeInput'), confirmTradeToggle: $('confirmTradeToggle'),
     saveSettingsBtn: $('saveSettingsBtn'), resetDemoBalanceBtn: $('resetDemoBalanceBtn'), settingsStatus: $('settingsStatus'),
+    darkModeToggle: $('darkModeToggle'),
 
     referralLinkInput: $('referralLinkInput'), copyReferralBtn: $('copyReferralBtn'), referralStatus: $('referralStatus'),
     currentPasswordInput: $('currentPasswordInput'), newPasswordInput: $('newPasswordInput'),
@@ -94,7 +94,6 @@
     drawerLogoutBtn: $('drawerLogoutBtn'), drawerLogoutLabel: $('drawerLogoutLabel'),
 
     toastContainer: $('toastContainer'),
-
     canvas: $('priceChart'),
   };
   const ctx = el.canvas.getContext('2d');
@@ -104,24 +103,24 @@
   const setBalance = (acc, v) => { state.balances[acc] = +Number(v).toFixed(2); };
   const calcPayout = (rate, stake) => +(stake * (1 + rate)).toFixed(2);
 
-  // ---------- Toast ----------
   function showToast(message, type) {
     if (!el.toastContainer) return;
     const div = document.createElement('div');
     div.className = 'toast ' + (type || 'info');
     div.textContent = message;
     el.toastContainer.appendChild(div);
-    setTimeout(() => {
-      div.classList.add('fade');
-      setTimeout(() => div.remove(), 400);
-    }, 3200);
+    setTimeout(() => { div.classList.add('fade'); setTimeout(() => div.remove(), 400); }, 3200);
   }
-
-  // ---------- Offline banner ----------
   function updateOnlineStatus() {
     if (!el.offlineBanner) return;
     if (navigator.onLine) el.offlineBanner.classList.add('hidden');
     else el.offlineBanner.classList.remove('hidden');
+  }
+
+  function applyTheme() {
+    const dark = localStorage.getItem('zb_dark') === 'true';
+    document.body.classList.toggle('dark-mode', dark);
+    if (el.darkModeToggle) el.darkModeToggle.checked = dark;
   }
 
   function switchView(view) {
@@ -141,22 +140,10 @@
     const shouldOpen = open !== undefined ? open : el.marketDropdown.classList.contains('hidden');
     el.marketDropdown.classList.toggle('hidden', !shouldOpen);
   }
-  function setMarket(market) {
-    state.market = market;
-    toggleMarketDropdown(false);
-    renderMarketUI();
-  }
+  function setMarket(market) { state.market = market; toggleMarketDropdown(false); renderMarketUI(); }
 
-  // ---------- Drawer ----------
-  function openDrawer() {
-    syncDrawer();
-    el.menuBackdrop.classList.remove('hidden');
-    el.mobileMenuDrawer.classList.remove('hidden');
-  }
-  function closeDrawer() {
-    el.menuBackdrop.classList.add('hidden');
-    el.mobileMenuDrawer.classList.add('hidden');
-  }
+  function openDrawer() { syncDrawer(); el.menuBackdrop.classList.remove('hidden'); el.mobileMenuDrawer.classList.remove('hidden'); }
+  function closeDrawer() { el.menuBackdrop.classList.add('hidden'); el.mobileMenuDrawer.classList.add('hidden'); }
   function syncDrawer() {
     if (!el.drawerAccountLabel) return;
     el.drawerAccountLabel.textContent = state.accountType === 'DEMO' ? 'Demo account' : 'Real account';
@@ -165,7 +152,6 @@
     if (el.drawerGuestAuth) el.drawerGuestAuth.classList.toggle('hidden', !state.isGuest);
   }
 
-  // ---------- Auth Modal ----------
   function openAuthModal(mode, presetRef) {
     state.authMode = mode || 'login';
     renderAuthMode();
@@ -174,7 +160,6 @@
     setTimeout(() => el.authEmail.focus(), 50);
   }
   function closeAuthModal() { el.authModal.classList.add('hidden'); el.authError.classList.add('hidden'); }
-
   function renderAuthMode() {
     if (state.authMode === 'login') {
       el.authTitle.textContent = 'Welcome back';
@@ -202,7 +187,6 @@
     const password = el.authPassword.value;
     const phone = el.authPhone.value.trim();
     const refCode = el.authReferral ? el.authReferral.value.trim().toUpperCase() : '';
-
     if (!email || !password) return showAuthError('Please enter email and password');
     if (password.length < 6) return showAuthError('Password must be at least 6 characters');
     if (state.authMode === 'register' && !phone) return showAuthError('Phone number is required');
@@ -215,9 +199,7 @@
         : await ZuriAPI.register(email, password, phone, refCode);
 
       ZuriAPI.setToken(res.token);
-      state.token = res.token;
-      state.user = res.user;
-      state.isGuest = false;
+      state.token = res.token; state.user = res.user; state.isGuest = false;
       setBalance('DEMO', res.user.demo_balance);
       setBalance('REAL', res.user.real_balance);
       el.authEmail.value = ''; el.authPassword.value = ''; el.authPhone.value = '';
@@ -236,17 +218,10 @@
     if (el.guestBar) el.guestBar.classList.add('hidden');
     el.logoutLabel.textContent = 'Log out';
     state.accountType = localStorage.getItem('zb_default_account') || 'DEMO';
-    renderBalance();
-    renderMarketUI();
-    resizeCanvas();
-    drawChart();
+    renderBalance(); renderMarketUI(); resizeCanvas(); drawChart();
     stopGuestFeed();
     ZuriAPI.connectWS();
-    try {
-      const open = await ZuriAPI.getOpenTrades();
-      state.openTrades = open || [];
-      renderOpenPositions();
-    } catch {}
+    try { const open = await ZuriAPI.getOpenTrades(); state.openTrades = open || []; renderOpenPositions(); } catch {}
     await refreshTransactions();
     syncDrawer();
   }
@@ -271,12 +246,10 @@
     if (state.isGuest) { state.closedTrades = []; return; }
     try { state.closedTrades = (await ZuriAPI.getTradeHistory()) || []; } catch {}
   }
-
   async function refreshTransactions() {
     if (state.isGuest) { state.transactions = []; return; }
     try { state.transactions = (await ZuriAPI.getTransactions()) || []; } catch {}
   }
-
   async function refreshReports() {
     await refreshClosedTrades();
     await refreshTransactions();
@@ -294,20 +267,12 @@
   function renderMarketUI() {
     const isRF = state.market === 'RISE_FALL';
     el.activeMarketName.textContent = isRF ? 'Rise/Fall' : 'Over/Under';
-
     document.querySelectorAll('.market-option').forEach((opt) => opt.classList.toggle('active', opt.dataset.market === state.market));
-
     el.riseFallButtons.classList.toggle('hidden', !isRF);
     el.overUnderButtons.classList.toggle('hidden', isRF);
     el.digitBarrierGroup.classList.toggle('hidden', isRF);
     el.digitStatsPanel.classList.toggle('hidden', isRF);
-
-    if (!isRF) {
-      renderDigitSelector();
-      updateBarrierHint();
-      renderDigitStats();
-      renderTickLog();
-    }
+    if (!isRF) { renderDigitSelector(); updateBarrierHint(); renderDigitStats(); renderTickLog(); }
     renderPayouts();
   }
 
@@ -322,7 +287,6 @@
     else if (d <= 0) el.barrierHint.textContent = 'Under 0 cannot win — choose 1 to 9';
     else el.barrierHint.textContent = `Over ${d} / Under ${d}`;
   }
-
   function computeDigitStats() {
     const slice = state.history.slice(-100);
     const counts = Array(10).fill(0);
@@ -330,7 +294,6 @@
     const total = slice.length || 1;
     return counts.map((c) => +((c / total) * 100).toFixed(1));
   }
-
   function renderDigitStats() {
     if (!el.digitBars) return;
     const pcts = state.digitStats && state.digitStats.reduce((a, b) => a + b, 0) > 0 ? state.digitStats : computeDigitStats();
@@ -351,21 +314,16 @@
     el.leastDigitText.textContent = `${leastIdx} (${minVal}%)`;
     el.currentDigitValue.textContent = state.currentDigit != null ? String(state.currentDigit) : '-';
   }
-
   function renderTickLog() {
     if (!el.tickLog) return;
     const recent = state.history.slice(-8).reverse();
     if (!recent.length) { el.tickLog.innerHTML = ''; return; }
-    el.tickLog.innerHTML = recent.map((t) => {
-      const time = new Date(t.time).toLocaleTimeString('en-GB', { hour12: false });
-      return `<span class="tick-chip"><b>${t.digit}</b> ${Number(t.price).toFixed(2)}</span>`;
-    }).join('');
+    el.tickLog.innerHTML = recent.map((t) => `<span class="tick-chip"><b>${t.digit}</b> ${Number(t.price).toFixed(2)}</span>`).join('');
   }
 
   function renderPayouts() {
     const stake = state.stake || 0;
     const busy = state.placingTrade;
-
     el.buyRisePayout.textContent = 'Payout ' + fmtMoney(calcPayout(RISE_FALL_PROFIT, stake));
     el.buyFallPayout.textContent = 'Payout ' + fmtMoney(calcPayout(RISE_FALL_PROFIT, stake));
     el.buyRiseBtn.disabled = busy;
@@ -378,16 +336,12 @@
 
     if (overRate <= 0) { el.buyOverPayout.textContent = 'Cannot win'; el.buyOverBtn.disabled = true; }
     else { el.buyOverPayout.textContent = 'Payout ' + fmtMoney(calcPayout(overRate, stake)); el.buyOverBtn.disabled = busy; }
-
     if (underRate <= 0) { el.buyUnderPayout.textContent = 'Cannot win'; el.buyUnderBtn.disabled = true; }
     else { el.buyUnderPayout.textContent = 'Payout ' + fmtMoney(calcPayout(underRate, stake)); el.buyUnderBtn.disabled = busy; }
   }
 
   function renderOpenPositions() {
-    if (!state.openTrades || state.openTrades.length === 0) {
-      el.openPositionsList.innerHTML = '<p class="empty-msg">No trades yet</p>';
-      return;
-    }
+    if (!state.openTrades || state.openTrades.length === 0) { el.openPositionsList.innerHTML = '<p class="empty-msg">No trades yet</p>'; return; }
     el.openPositionsList.innerHTML = '';
     state.openTrades.forEach((t) => el.openPositionsList.appendChild(buildOpenTradeNode(t, true)));
   }
@@ -406,7 +360,10 @@
         <span class="pos-dir ${isDown ? 'down' : 'up'}">${dirLabel} &middot; ${marketLabel}</span>
         <span class="pos-meta">${compact ? '' : `${t.account_type} &middot; `}Stake ${fmtMoney(t.stake)} &middot; ${remaining} ticks</span>
       </div>
-      <div class="pos-right">${fmtMoney(t.payout)}</div>
+      <div class="pos-right">
+        ${fmtMoney(t.payout)}
+        <button class="pos-sell-btn" data-close="${t.id}" type="button">Sell</button>
+      </div>
     `;
     return div;
   }
@@ -437,28 +394,19 @@
     const won = closed.filter((t) => t.status === 'WON').length;
     const lost = closed.filter((t) => t.status === 'LOST').length;
     const payoutSum = closed.filter((t) => t.status === 'WON').reduce((acc, t) => acc + Number(t.payout || 0), 0);
-
     el.reportTotalTrades.textContent = String(total);
     el.reportWon.textContent = String(won);
     el.reportLost.textContent = String(lost);
     el.reportPayout.textContent = fmtMoney(payoutSum);
 
-    // Trade history table
     if (el.tradeHistoryTable) {
-      if (!closed.length) {
-        el.tradeHistoryTable.innerHTML = '<p class="empty-msg">No history yet</p>';
-      } else {
-        el.tradeHistoryTable.innerHTML = '';
-        closed.forEach((t) => el.tradeHistoryTable.appendChild(buildClosedTradeNode(t)));
-      }
+      if (!closed.length) el.tradeHistoryTable.innerHTML = '<p class="empty-msg">No history yet</p>';
+      else { el.tradeHistoryTable.innerHTML = ''; closed.forEach((t) => el.tradeHistoryTable.appendChild(buildClosedTradeNode(t))); }
     }
-
-    // Transactions table
     if (el.transactionsTable) {
       const txs = state.transactions || [];
-      if (!txs.length) {
-        el.transactionsTable.innerHTML = '<p class="empty-msg">No transactions yet</p>';
-      } else {
+      if (!txs.length) el.transactionsTable.innerHTML = '<p class="empty-msg">No transactions yet</p>';
+      else {
         el.transactionsTable.innerHTML = '';
         txs.forEach((tx) => {
           const row = document.createElement('div');
@@ -486,6 +434,7 @@
     el.settingsStatus.textContent = '';
     el.changePasswordStatus.textContent = '';
     el.referralStatus.textContent = '';
+    if (el.darkModeToggle) el.darkModeToggle.checked = localStorage.getItem('zb_dark') === 'true';
 
     if (el.referralLinkInput) {
       if (state.isGuest || !state.user?.referral_code) {
@@ -521,7 +470,6 @@
     const nw = el.newPasswordInput.value;
     if (!cur || !nw) { el.changePasswordStatus.textContent = 'Enter current and new password'; return; }
     if (nw.length < 6) { el.changePasswordStatus.textContent = 'New password must be at least 6 characters'; return; }
-
     el.changePasswordBtn.disabled = true;
     el.changePasswordStatus.textContent = 'Updating...';
     try {
@@ -537,7 +485,7 @@
     }
   }
 
-  // ---------- Chart ----------
+  // Chart
   const TF_SECONDS = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600 };
   function buildCandles() {
     const bucketSec = TF_SECONDS[state.timeframe] || 60;
@@ -560,7 +508,6 @@
     if (current) candles.push(current);
     return candles.slice(-80);
   }
-
   function resizeCanvas() {
     if (state.activeView !== 'home') return;
     const dpr = window.devicePixelRatio || 1;
@@ -570,14 +517,12 @@
     el.canvas.height = Math.max(1, Math.round(rect.height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
-
   function drawChart() {
     if (state.activeView !== 'home') return;
     const rect = el.canvas.parentElement.getBoundingClientRect();
     const W = rect.width, H = rect.height;
     if (!W || !H) return;
     ctx.clearRect(0, 0, W, H);
-
     const padRight = 12, padLeft = 6, padTop = 14, padBottom = 14;
     const chartW = W - padRight - padLeft, chartH = H - padTop - padBottom;
     const candles = buildCandles();
@@ -617,13 +562,12 @@
     const lastY = yFor(last.close);
     ctx.setLineDash([4, 4]); ctx.strokeStyle = '#1a1a1a'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(padLeft, lastY); ctx.lineTo(padLeft + chartW, lastY); ctx.stroke(); ctx.setLineDash([]);
-
     const badgeTop = (lastY / H) * 100;
     el.currentPriceBadge.style.top = `calc(${badgeTop}% - 11px)`;
     el.currentPriceBadge.textContent = last.close.toFixed(2);
   }
 
-  // ---------- Guest feed ----------
+  // Guest feed
   let guestPrice = 1000.00, guestTick = 0;
   function startGuestFeed(resetHistory) {
     if (resetHistory) { state.history = []; guestTick = 0; guestPrice = 1000.00; state.currentDigit = null; state.digitStats = Array(10).fill(0); }
@@ -660,7 +604,6 @@
   }
   function stopGuestFeed() { if (startGuestFeed._timer) { clearInterval(startGuestFeed._timer); startGuestFeed._timer = null; } }
 
-  // ---------- WebSocket events ----------
   function handleWSEvent(msg) {
     if (msg.type === 'tick') {
       const tick = msg.data || { price: msg.price, tick: msg.tick, digit: msg.digit, time: msg.time || Date.now() };
@@ -688,6 +631,9 @@
       if (msg.status === 'WON') {
         showToast(`Won! +${fmtMoney(msg.payout)}`, 'success');
         ZuriAPI.me().then((u) => { setBalance('DEMO', u.demo_balance); setBalance('REAL', u.real_balance); renderBalance(); }).catch(() => {});
+      } else if (msg.status === 'CLOSED') {
+        showToast(`Closed early: +${fmtMoney(msg.payout)}`, 'info');
+        ZuriAPI.me().then((u) => { setBalance('DEMO', u.demo_balance); setBalance('REAL', u.real_balance); renderBalance(); }).catch(() => {});
       } else {
         showToast('Trade lost', 'error');
       }
@@ -708,7 +654,6 @@
     }
   }
 
-  // ---------- Place trade ----------
   async function placeTrade(direction) {
     if (state.isGuest) { openAuthModal('register'); return; }
     if (state.placingTrade) return;
@@ -750,7 +695,21 @@
     }
   }
 
-  // ---------- Events ----------
+  async function handleSellTrade(tradeId) {
+    if (!confirm('Close this trade early?')) return;
+    try {
+      const res = await ZuriAPI.closeTrade(tradeId);
+      showToast('Closed early. Returned ' + fmtMoney(res.closeValue), 'info');
+      const open = await ZuriAPI.getOpenTrades();
+      state.openTrades = open || [];
+      renderOpenPositions();
+      if (state.activeView === 'positions') renderPositionsView();
+      ZuriAPI.me().then((u) => { setBalance('DEMO', u.demo_balance); setBalance('REAL', u.real_balance); renderBalance(); }).catch(() => {});
+    } catch (err) {
+      showToast(err.message || 'Could not close trade', 'error');
+    }
+  }
+
   function bindEvents() {
     if (el.openLoginBtn) el.openLoginBtn.addEventListener('click', () => openAuthModal('login'));
     if (el.openRegisterBtn) el.openRegisterBtn.addEventListener('click', () => openAuthModal('register'));
@@ -822,7 +781,6 @@
       }
     });
 
-    // Drawer
     if (el.mobileMenuBtn) el.mobileMenuBtn.addEventListener('click', openDrawer);
     if (el.closeMenuBtn) el.closeMenuBtn.addEventListener('click', closeDrawer);
     if (el.menuBackdrop) el.menuBackdrop.addEventListener('click', closeDrawer);
@@ -862,7 +820,6 @@
       state.durationTicks = v;
       el.durationInput.value = v;
     });
-
     el.stakeInput.addEventListener('input', () => {
       state.stake = parseFloat(el.stakeInput.value) || 0;
       renderPayouts();
@@ -872,6 +829,15 @@
     el.buyFallBtn.addEventListener('click', () => placeTrade('FALL'));
     el.buyOverBtn.addEventListener('click', () => placeTrade('OVER'));
     el.buyUnderBtn.addEventListener('click', () => placeTrade('UNDER'));
+
+    // Sell buttons delegation
+    const sellHandler = (e) => {
+      const btn = e.target.closest('button[data-close]');
+      if (!btn) return;
+      handleSellTrade(parseInt(btn.dataset.close, 10));
+    };
+    if (el.openPositionsList) el.openPositionsList.addEventListener('click', sellHandler);
+    if (el.allOpenPositionsList) el.allOpenPositionsList.addEventListener('click', sellHandler);
 
     document.querySelectorAll('.tf').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -902,6 +868,13 @@
       });
     }
 
+    if (el.darkModeToggle) {
+      el.darkModeToggle.addEventListener('change', () => {
+        localStorage.setItem('zb_dark', el.darkModeToggle.checked ? 'true' : 'false');
+        applyTheme();
+      });
+    }
+
     el.logoutBtn.addEventListener('click', () => { if (state.isGuest) openAuthModal('login'); else onLoggedOut(); });
 
     window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
@@ -912,6 +885,7 @@
 
   async function init() {
     bindEvents();
+    applyTheme();
     updateOnlineStatus();
     renderBalance();
     renderMarketUI();
@@ -919,7 +893,6 @@
     el.stakeInput.value = state.stake;
     if (el.durationInput) el.durationInput.value = state.durationTicks;
 
-    // Capture ?ref=CODE
     const params = new URLSearchParams(location.search);
     const refParam = params.get('ref');
     if (refParam) {
@@ -930,11 +903,7 @@
       const stored = localStorage.getItem('zb_ref');
       if (stored && el.authReferral) el.authReferral.value = stored;
     }
-
-    // Deposit success redirect message
-    if (params.get('deposit') === 'success') {
-      showToast('Deposit completed successfully', 'success');
-    }
+    if (params.get('deposit') === 'success') showToast('Deposit completed successfully', 'success');
 
     ZuriAPI.onWSEvent(handleWSEvent);
 
