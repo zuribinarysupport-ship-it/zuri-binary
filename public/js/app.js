@@ -759,4 +759,46 @@
       });
     });
 
-    document.querySelectorAll('.nav-btn[data-view]').forEach((btn) =>
+    document.querySelectorAll('.nav-btn[data-view]').forEach((btn) => btn.addEventListener('click', () => switchView(btn.dataset.view)));
+
+    el.saveSettingsBtn.addEventListener('click', saveSettings);
+    el.resetDemoBalanceBtn.addEventListener('click', resetDemoBalance);
+
+    el.logoutBtn.addEventListener('click', () => { if (state.isGuest) openAuthModal('login'); else onLoggedOut(); });
+
+    window.addEventListener('resize', () => { resizeCanvas(); drawChart(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { resizeCanvas(); drawChart(); }, 200));
+  }
+
+  async function init() {
+    bindEvents();
+    renderBalance();
+    renderMarketUI();
+    resizeCanvas();
+    el.stakeInput.value = state.stake;
+    if (el.durationInput) el.durationInput.value = state.durationTicks;
+
+    ZuriAPI.onWSEvent(handleWSEvent);
+
+    if (state.token) {
+      try {
+        const user = await ZuriAPI.me();
+        state.user = user; state.isGuest = false;
+        setBalance('DEMO', user.demo_balance); setBalance('REAL', user.real_balance);
+        await onLoggedIn();
+        return;
+      } catch { ZuriAPI.setToken(null); state.token = null; }
+    }
+
+    state.isGuest = true;
+    el.guestBar.classList.remove('hidden');
+    el.logoutLabel.textContent = 'Log in';
+    renderSettingsView();
+    switchView('home');
+    startGuestFeed(true);
+    syncDrawer();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
