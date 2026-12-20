@@ -357,18 +357,20 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL -->
+   <!-- DEPOSIT MODAL -->
   <div class="modal hidden" id="depositModal">
     <div class="modal-content">
       <button class="modal-close" id="closeDepositModal" aria-label="Close" type="button">&times;</button>
-      <h3>Deposit Funds (REAL Account)</h3>
-      <p class="modal-note">Enter an amount to initiate a deposit. Minimum $10.</p>
-      <label>Amount (USD)</label>
-      <input type="number" id="depositAmount" value="50" min="10" />
+      <h3>Deposit via M-Pesa</h3>
+      <p class="modal-note">Enter amount in KES and your M-Pesa number. You will receive a PIN prompt on your phone.</p>
+      <label>Amount (KES)</label>
+      <input type="number" id="depositAmount" value="100" min="10" />
+      <label>M-Pesa Phone Number</label>
+      <input type="tel" id="depositPhone" placeholder="2547XXXXXXXX" />
       <p id="depositStatusMsg" class="modal-note"></p>
       <div class="modal-actions">
         <button id="cancelDeposit" type="button">Cancel</button>
-        <button id="confirmDeposit" class="buy-btn" type="button">Proceed to Pay</button>
+        <button id="confirmDeposit" class="buy-btn" type="button">Send M-Pesa Prompt</button>
       </div>
     </div>
   </div>
