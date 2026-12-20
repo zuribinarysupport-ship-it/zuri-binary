@@ -5,19 +5,16 @@ const path = require('path');
 
 const dbPath = path.join(__dirname, 'zuri.db');
 const db = new sqlite3.Database(dbPath, (err) => {
-  if (err) {
-    console.error('Error opening database:', err.message);
-  } else {
-    console.log('Connected to SQLite database at:', dbPath);
-  }
+  if (err) console.error('Error opening database:', err.message);
+  else console.log('Connected to SQLite database at:', dbPath);
 });
 
 db.serialize(() => {
-  // Users table
   db.run(`
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT UNIQUE NOT NULL,
+      phone TEXT,
       password_hash TEXT NOT NULL,
       demo_balance REAL DEFAULT 10000.00,
       real_balance REAL DEFAULT 0.00,
@@ -25,7 +22,6 @@ db.serialize(() => {
     )
   `);
 
-  // Trades table
   db.run(`
     CREATE TABLE IF NOT EXISTS trades (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,7 +42,6 @@ db.serialize(() => {
     )
   `);
 
-  // Deposits table
   db.run(`
     CREATE TABLE IF NOT EXISTS deposits (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,12 +49,34 @@ db.serialize(() => {
       reference TEXT UNIQUE NOT NULL,
       amount REAL NOT NULL,
       currency TEXT DEFAULT 'USD',
+      phone TEXT,
       status TEXT DEFAULT 'PENDING' CHECK(status IN ('PENDING','COMPLETED','FAILED')),
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       completed_at DATETIME,
       FOREIGN KEY(user_id) REFERENCES users(id)
     )
   `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS withdrawals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      amount REAL NOT NULL,
+      currency TEXT DEFAULT 'USD',
+      phone TEXT NOT NULL,
+      status TEXT DEFAULT 'PENDING' CHECK(status IN ('PENDING','COMPLETED','FAILED')),
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      completed_at DATETIME,
+      FOREIGN KEY(user_id) REFERENCES users(id)
+    )
+  `);
+
+  // Safe migrations if old DB exists
+  db.all(`PRAGMA table_info(users)`, (err, cols) => {
+    if (err || !cols) return;
+    const names = cols.map((c) => c.name);
+    if (!names.includes('phone')) db.run(`ALTER TABLE users ADD COLUMN phone TEXT`);
+  });
 });
 
 module.exports = db;
