@@ -15,6 +15,9 @@
   <link rel="stylesheet" href="/css/style.css" />
 </head>
 <body>
+  <!-- OFFLINE BANNER -->
+  <div id="offlineBanner" class="offline-banner hidden">You are offline — reconnecting when network returns</div>
+
   <!-- GUEST BAR (desktop only) -->
   <div id="guestBar" class="guest-bar">
     <div class="guest-brand">
@@ -62,7 +65,7 @@
 
     <!-- MAIN -->
     <div class="main-wrapper">
-      <!-- TOPBAR (single logo) -->
+      <!-- TOPBAR -->
       <header class="topbar">
         <div class="brand-block">
           <div class="brand-logo">ZB</div>
@@ -162,6 +165,7 @@
                 <span class="ext-most">Most: <strong id="mostDigitText">-</strong></span>
                 <span class="ext-least">Least: <strong id="leastDigitText">-</strong></span>
               </div>
+              <div class="tick-log" id="tickLog"></div>
             </div>
 
             <div class="deriv-input-row">
@@ -177,7 +181,7 @@
                 <label>Stake (USD)</label>
                 <div class="deriv-box-value">
                   <span>$</span>
-                  <input type="number" id="stakeInput" value="100" min="1" step="10" />
+                  <input type="number" id="stakeInput" value="100" min="1" max="500" step="10" />
                 </div>
               </div>
 
@@ -200,7 +204,7 @@
               <button class="trade-side-btn down" id="buyFallBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                  Buy Fall
+                  Sell Fall
                 </span>
                 <small id="buyFallPayout">Payout $197.00</small>
               </button>
@@ -217,7 +221,7 @@
               <button class="trade-side-btn down" id="buyUnderBtn" type="button">
                 <span class="tsb-title">
                   <svg viewBox="0 0 12 12" width="11" height="11" fill="currentColor"><path d="M6 10L1 3h10z"/></svg>
-                  <span id="buyUnderLabel">Buy Under 4</span>
+                  <span id="buyUnderLabel">Sell Under 4</span>
                 </span>
                 <small id="buyUnderPayout">Payout $0.00</small>
               </button>
@@ -230,46 +234,90 @@
           </aside>
         </div>
 
-        <!-- POSITIONS -->
+        <!-- POSITIONS VIEW -->
         <div id="view-positions" class="view-panel page-view hidden">
           <div class="page-header"><h2>Positions</h2><p>All your open and closed trades</p></div>
           <div class="page-card"><h4>OPEN POSITIONS</h4><div id="allOpenPositionsList"><p class="empty-msg">No open positions</p></div></div>
           <div class="page-card"><h4>CLOSED POSITIONS</h4><div id="closedPositionsList"><p class="empty-msg">No closed positions yet</p></div></div>
         </div>
 
-        <!-- REPORTS -->
+        <!-- REPORTS VIEW -->
         <div id="view-reports" class="view-panel page-view hidden">
-          <div class="page-header"><h2>Reports</h2><p>Performance summary of your trading activity</p></div>
+          <div class="page-header"><h2>Reports</h2><p>Performance summary, trade history, and transactions</p></div>
+
           <div class="stats-grid">
             <div class="stat-card"><span>Total Trades</span><strong id="reportTotalTrades">0</strong></div>
             <div class="stat-card"><span>Won</span><strong id="reportWon" class="up">0</strong></div>
             <div class="stat-card"><span>Lost</span><strong id="reportLost" class="down">0</strong></div>
             <div class="stat-card"><span>Total Payout Won</span><strong id="reportPayout">$0.00</strong></div>
           </div>
-          <div class="page-card"><h4>TRADE HISTORY</h4><div id="tradeHistoryList"><p class="empty-msg">No history yet</p></div></div>
+
+          <div class="page-card">
+            <h4>TRADE HISTORY (LAST 100)</h4>
+            <div id="tradeHistoryTable"><p class="empty-msg">No history yet</p></div>
+          </div>
+
+          <div class="page-card">
+            <h4>TRANSACTIONS (DEPOSITS / WITHDRAWALS / REFERRALS)</h4>
+            <div id="transactionsTable"><p class="empty-msg">No transactions yet</p></div>
+          </div>
         </div>
 
-        <!-- HELP -->
+        <!-- HELP VIEW -->
         <div id="view-help" class="view-panel page-view hidden">
           <div class="page-header"><h2>Help Center</h2><p>Quick guide on how Zuri Binary trading works</p></div>
-          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Buy Fall</strong>, choose ticks 1–100 and stake.</p></div>
-          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9, then tap <strong>Buy Over</strong> or <strong>Buy Under</strong>. Payout varies by barrier.</p></div>
-          <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3 from Real balance.</p></div>
+          <div class="page-card help-card"><h4>Rise / Fall</h4><p>Tap <strong>Buy Rise</strong> or <strong>Sell Fall</strong>, choose ticks 1–100 and stake.</p></div>
+          <div class="page-card help-card"><h4>Over / Under (Digits)</h4><p>Pick a digit barrier 0–9, then tap <strong>Buy Over</strong> or <strong>Sell Under</strong>. Payout varies by barrier.</p></div>
+          <div class="page-card help-card"><h4>Deposits &amp; Withdrawals</h4><p>Deposit $3 – $1000 USD via M-Pesa (1 USD = 127 KES). Withdraw min $3, max $300 per request. Processed manually.</p></div>
+          <div class="page-card help-card"><h4>Legal &amp; Risk</h4>
+            <p>Read our <a href="/legal/terms.html" target="_blank">Terms</a>, <a href="/legal/privacy.html" target="_blank">Privacy Policy</a>, <a href="/legal/risk.html" target="_blank">Risk Disclosure</a>, and <a href="/legal/responsible.html" target="_blank">Responsible Trading</a> pages.</p>
+          </div>
         </div>
 
-        <!-- SETTINGS -->
+        <!-- SETTINGS VIEW -->
         <div id="view-settings" class="view-panel page-view hidden">
           <div class="page-header"><h2>Settings</h2><p>Manage your account preferences</p></div>
+
           <div class="page-card settings-card">
             <div class="settings-row"><div><strong>Account Email</strong><small id="settingsEmail">Not signed in</small></div></div>
             <div class="settings-row"><div><strong>Phone Number</strong><small id="settingsPhone">-</small></div></div>
-            <div class="settings-row"><div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div><input type="number" id="defaultStakeInput" min="1" step="10" value="100" /></div>
+            <div class="settings-row"><div><strong>Default Stake</strong><small>Used when you open the dashboard</small></div><input type="number" id="defaultStakeInput" min="1" max="500" step="10" value="100" /></div>
             <div class="settings-row"><div><strong>Show confirmation</strong><small>Confirm before placing a trade</small></div><input type="checkbox" id="confirmTradeToggle" /></div>
             <div class="settings-actions">
               <button id="saveSettingsBtn" class="buy-btn" type="button">Save Settings</button>
               <button id="resetDemoBalanceBtn" class="ghost-dark-btn" type="button">Reset Demo Balance</button>
             </div>
             <p id="settingsStatus" class="settings-status"></p>
+          </div>
+
+          <div class="page-card">
+            <h4>REFERRAL LINK</h4>
+            <p class="modal-note">Share your referral link. You earn <strong>5% of your friend's first real deposit</strong> (capped at $20), credited to your Real balance.</p>
+            <div class="referral-box">
+              <input type="text" id="referralLinkInput" readonly placeholder="Sign in to get your link" />
+              <button class="ghost-dark-btn" id="copyReferralBtn" type="button">Copy</button>
+            </div>
+            <p id="referralStatus" class="settings-status"></p>
+          </div>
+
+          <div class="page-card settings-card">
+            <h4>CHANGE PASSWORD</h4>
+            <div class="settings-row"><div><strong>Current Password</strong><small>Your existing password</small></div><input type="password" id="currentPasswordInput" placeholder="Current password" /></div>
+            <div class="settings-row"><div><strong>New Password</strong><small>Minimum 6 characters</small></div><input type="password" id="newPasswordInput" placeholder="New password" /></div>
+            <div class="settings-actions">
+              <button id="changePasswordBtn" class="buy-btn" type="button">Update Password</button>
+            </div>
+            <p id="changePasswordStatus" class="settings-status"></p>
+          </div>
+
+          <div class="page-card help-card">
+            <h4>LEGAL</h4>
+            <p>
+              <a href="/legal/terms.html" target="_blank">Terms of Service</a> &middot;
+              <a href="/legal/privacy.html" target="_blank">Privacy Policy</a> &middot;
+              <a href="/legal/risk.html" target="_blank">Risk Disclosure</a> &middot;
+              <a href="/legal/responsible.html" target="_blank">Responsible Trading</a>
+            </p>
           </div>
         </div>
       </div>
@@ -295,7 +343,6 @@
       <strong id="drawerBalanceDisplay">$10,000.00</strong>
     </div>
 
-    <!-- Guest auth buttons -->
     <div class="drawer-guest-auth" id="drawerGuestAuth">
       <button class="drawer-secondary" id="drawerLoginBtn" type="button">Log in</button>
       <button class="drawer-primary" id="drawerRegisterBtn" type="button">Create demo</button>
@@ -307,28 +354,19 @@
     </div>
 
     <nav class="drawer-nav">
-      <button class="drawer-link" data-drawer-view="positions" type="button">
-        <span>Open Positions</span>
-        <span>&rsaquo;</span>
-      </button>
-      <button class="drawer-link" data-drawer-view="reports" type="button">
-        <span>Reports</span>
-        <span>&rsaquo;</span>
-      </button>
-      <button class="drawer-link" data-drawer-view="settings" type="button">
-        <span>Settings</span>
-        <span>&rsaquo;</span>
-      </button>
-      <button class="drawer-link" data-drawer-view="help" type="button">
-        <span>Help Center</span>
-        <span>&rsaquo;</span>
-      </button>
-      <button class="drawer-link drawer-logout" id="drawerLogoutBtn" type="button">
-        <span id="drawerLogoutLabel">Log in</span>
-        <span>&rsaquo;</span>
-      </button>
+      <button class="drawer-link" data-drawer-view="positions" type="button"><span>Open Positions</span><span>&rsaquo;</span></button>
+      <button class="drawer-link" data-drawer-view="reports" type="button"><span>Reports &amp; History</span><span>&rsaquo;</span></button>
+      <button class="drawer-link" data-drawer-view="settings" type="button"><span>Settings &amp; Referral</span><span>&rsaquo;</span></button>
+      <button class="drawer-link" data-drawer-view="help" type="button"><span>Help Center</span><span>&rsaquo;</span></button>
+      <button class="drawer-link" id="drawerLogoutBtn" type="button"><span id="drawerLogoutLabel" class="drawer-logout-text">Log in</span><span>&rsaquo;</span></button>
     </nav>
 
+    <div class="drawer-legal">
+      <a href="/legal/terms.html" target="_blank">Terms</a>
+      <a href="/legal/privacy.html" target="_blank">Privacy</a>
+      <a href="/legal/risk.html" target="_blank">Risk</a>
+      <a href="/legal/responsible.html" target="_blank">Responsible</a>
+    </div>
     <p class="drawer-foot">Synthetic index trading simulator. Trade responsibly.</p>
   </aside>
 
@@ -348,6 +386,11 @@
       <div class="auth-field" id="authPhoneField">
         <label>Phone Number (M-Pesa)</label>
         <input type="tel" id="authPhone" placeholder="2547XXXXXXXX" />
+      </div>
+
+      <div class="auth-field" id="authReferralField">
+        <label>Referral Code (optional)</label>
+        <input type="text" id="authReferral" placeholder="ZBXXXXXX" autocomplete="off" />
       </div>
 
       <div class="auth-field">
@@ -391,9 +434,9 @@
     <div class="modal-content">
       <button class="modal-close" id="closeWithdrawModal" aria-label="Close" type="button">&times;</button>
       <h3>Withdraw to M-Pesa</h3>
-      <p class="modal-note">Minimum withdrawal is $3.</p>
+      <p class="modal-note">Minimum $3, maximum $300 per request. Requests are processed manually.</p>
       <label>Amount (USD)</label>
-      <input type="number" id="withdrawAmount" value="5" min="3" step="1" />
+      <input type="number" id="withdrawAmount" value="5" min="3" max="300" step="1" />
       <label>M-Pesa Phone Number</label>
       <input type="tel" id="withdrawPhone" placeholder="2547XXXXXXXX" />
       <p id="withdrawStatusMsg" class="modal-note"></p>
@@ -403,6 +446,9 @@
       </div>
     </div>
   </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
 
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
