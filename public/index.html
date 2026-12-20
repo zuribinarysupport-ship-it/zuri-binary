@@ -9,17 +9,12 @@
   <meta name="author" content="Zuri Binary" />
   <meta name="robots" content="index, follow" />
   <link rel="canonical" href="https://zuri-binary.onrender.com/" />
-
-  <!-- Open Graph / Social -->
   <meta property="og:title" content="Zuri Binary | Synthetic Index Trading" />
   <meta property="og:description" content="Trade Rise/Fall and Digit Over/Under with live charts and M-Pesa deposits." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://zuri-binary.onrender.com/" />
   <meta name="twitter:card" content="summary_large_image" />
-
   <link rel="stylesheet" href="/css/style.css" />
-
-  <!-- Structured data for SEO -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -135,9 +130,10 @@
 
           <aside class="trade-panel">
             <div class="trade-form">
-              <div class="row-header">
-                <h3 id="formTitle">Rise / Fall</h3>
-                <span class="help-link" id="tradeHelpLink">Help</span>
+              <!-- Simple mobile market toggle -->
+              <div class="mobile-market-toggle" id="mobileMarketToggle">
+                <button class="mmt-btn active" data-market="RISE_FALL" type="button">Rise / Fall</button>
+                <button class="mmt-btn" data-market="OVER_UNDER" type="button">Over / Under</button>
               </div>
 
               <div class="current-price-box">
@@ -145,7 +141,7 @@
                 <strong id="panelCurrentPrice">0.00</strong>
               </div>
 
-              <!-- DIGIT STATS -->
+              <!-- DIGIT STATS (Over/Under only) -->
               <div class="digit-stats hidden" id="digitStatsPanel">
                 <div class="digit-stats-header">
                   <span>LAST DIGIT STATS (100 ticks)</span>
@@ -315,7 +311,7 @@
     </div>
   </div>
 
-  <!-- DEPOSIT MODAL (USD $3 - $1000, auto KES conversion) -->
+  <!-- DEPOSIT MODAL -->
   <div class="modal hidden" id="depositModal">
     <div class="modal-content">
       <button class="modal-close" id="closeDepositModal" aria-label="Close" type="button">&times;</button>
