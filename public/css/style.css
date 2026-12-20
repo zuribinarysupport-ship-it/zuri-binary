@@ -402,3 +402,65 @@ body.dark-mode .ghost-btn, body.dark-mode .withdraw-btn { background: #1d2530; c
   cursor: pointer;
 }
 .pos-sell-btn:hover { background: #333; }
+/* Professional toggle switch */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: #d8dde1;
+  transition: .2s;
+  border-radius: 999px;
+}
+.slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: #fff;
+  transition: .2s;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+}
+.switch input:checked + .slider { background: #00a870; }
+.switch input:checked + .slider:before { transform: translateX(20px); }
+
+/* Mobile market toggle (visible only on phone) */
+.mobile-market-toggle {
+  display: none;
+  grid-template-columns: 1fr 1fr;
+  background: #f2f4f5;
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 10px;
+  gap: 4px;
+}
+.mmt-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 6px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #5c6873;
+  cursor: pointer;
+}
+.mmt-btn.active {
+  background: #fff;
+  color: #1a1a1a;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+@media (max-width: 
