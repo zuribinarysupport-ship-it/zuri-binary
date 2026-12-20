@@ -207,11 +207,49 @@ body { background: #ffffff; color: #1a1a1a; overflow: hidden; -webkit-font-smoot
 }
 .current-price-box strong { color: #1a1a1a; font-size: 16px; font-weight: 800; }
 
+/* ---------- DIGIT BARRIER SELECTOR (0-9) ---------- */
+.digit-selector {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 5px;
+  margin-bottom: 6px;
+}
+.digit-btn {
+  border: 1px solid #d8dde1;
+  background: #f7f8f9;
+  color: #1a1a1a;
+  border-radius: 6px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  padding: 0;
+}
+.digit-btn:hover { border-color: #00a870; background: #eefaf5; }
+.digit-btn.active {
+  background: #00a870;
+  border-color: #00a870;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(0,168,112,0.25);
+}
+.digit-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.barrier-hint {
+  display: block;
+  font-size: 11px;
+  color: #7a8691;
+  margin-top: 2px;
+}
+
 .trade-grid-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin-bottom: 14px;
+  margin-top: 10px;
 }
 .input-group { margin-bottom: 12px; }
 .input-group label {
@@ -509,6 +547,16 @@ body { background: #ffffff; color: #1a1a1a; overflow: hidden; -webkit-font-smoot
     flex: 1;
   }
 
+  .digit-selector {
+    grid-template-columns: repeat(10, 1fr);
+    gap: 4px;
+  }
+  .digit-btn {
+    height: 34px;
+    font-size: 12px;
+    border-radius: 5px;
+  }
+
   .trade-grid-2 {
     grid-template-columns: 1fr 1fr;
     gap: 8px;
@@ -567,6 +615,7 @@ body { background: #ffffff; color: #1a1a1a; overflow: hidden; -webkit-font-smoot
 
 @media (max-width: 380px) {
   .chart-panel { height: 34vh; min-height: 220px; }
+  .digit-btn { height: 30px; font-size: 11px; }
   .buy-option { padding: 11px 4px; }
   .buy-option-dir { font-size: 12px; }
 }
