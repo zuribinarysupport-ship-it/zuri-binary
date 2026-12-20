@@ -13,7 +13,6 @@ const ZuriAPI = (() => {
     if (t) localStorage.setItem(TOKEN_KEY, t);
     else localStorage.removeItem(TOKEN_KEY);
   }
-
   function getToken() { return token; }
 
   async function request(path, options = {}) {
@@ -52,16 +51,22 @@ const ZuriAPI = (() => {
 
       if (text.startsWith('t|')) {
         const parts = text.split('|');
+        const stats = parts[4] ? parts[4].split(',').map(Number) : null;
         wsListeners.forEach((fn) => fn({
           type: 'tick',
           price: parseFloat(parts[1]),
           tick: parseInt(parts[2], 10),
           digit: parseInt(parts[3], 10),
+          stats,
           time: Date.now(),
         }));
       } else if (text.startsWith('H|')) {
-        const raw = text.slice(2);
-        const hist = raw ? raw.split(';').map((s) => {
+        // H|history|stats
+        const body = text.slice(2);
+        const lastPipe = body.lastIndexOf('|');
+        const rawHist = lastPipe >= 0 ? body.slice(0, lastPipe) : body;
+        const statsRaw = lastPipe >= 0 ? body.slice(lastPipe + 1) : '';
+        const hist = rawHist ? rawHist.split(';').map((s) => {
           const p = s.split('|');
           return {
             price: parseFloat(p[0]),
@@ -70,7 +75,8 @@ const ZuriAPI = (() => {
             digit: parseInt(p[3], 10),
           };
         }) : [];
-        wsListeners.forEach((fn) => fn({ type: 'history', data: hist }));
+        const stats = statsRaw ? statsRaw.split(',').map(Number) : null;
+        wsListeners.forEach((fn) => fn({ type: 'history', data: hist, stats }));
       } else if (text.startsWith('s|')) {
         const p = text.split('|');
         wsListeners.forEach((fn) => fn({
@@ -115,9 +121,7 @@ const ZuriAPI = (() => {
     return () => wsListeners.delete(fn);
   }
 
-  document.addEventListener('visibilitychange', () => {
-    setPaused(document.hidden);
-  });
+  document.addEventListener('visibilitychange', () => setPaused(document.hidden));
 
   return {
     setToken, getToken,
